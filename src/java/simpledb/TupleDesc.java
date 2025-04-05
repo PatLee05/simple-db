@@ -106,8 +106,8 @@ public class TupleDesc implements Serializable {
      */
     public String getFieldName(int i) throws NoSuchElementException {
         // some code goes here
-        if (i < 0 || i > this.numFields()) {
-            throw new NoSuchElementException("Invalid index!");
+        if (i < 0 || i >= this.numFields()) {
+            throw new IndexOutOfBoundsException("Invalid index!");
         }
 
         return items.get(i).fieldName;
@@ -126,7 +126,7 @@ public class TupleDesc implements Serializable {
     public Type getFieldType(int i) throws NoSuchElementException {
         // some code goes here
         // using numFields is fine because it essentially just finds the size of the tuple
-        if (i < 0 || i > this.numFields()) {
+        if (i < 0 || i >= this.numFields()) {
             throw new NoSuchElementException("Invalid index!");
         }
         
@@ -258,14 +258,16 @@ public class TupleDesc implements Serializable {
      * @return String describing this descriptor.
      */
     public String toString() {
-        // some code goes here
-
-        String str = this.getFieldType(0) + "[0](" + this.getFieldName(0) + "[0]), ";
+        StringBuilder sb = new StringBuilder();
 
         for (int i = 0; i < this.numFields(); i++) {
-            str += ", " + this.getFieldType(i) + "[" + i + "](" + this.getFieldName(i) + "[" + i + "])";
+            sb.append(this.getFieldType(i) + "[" + i + "](" + this.getFieldName(i) + "[" + i + "])");
+
+            if (i < items.size() - 1) {
+                sb.append(", ");
+            }
         }
 
-        return str;
+        return sb.toString();
     }
 }

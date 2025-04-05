@@ -1,6 +1,7 @@
 package simpledb;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 
@@ -12,6 +13,9 @@ import java.util.Iterator;
 public class Tuple implements Serializable {
 
     private static final long serialVersionUID = 1L;
+    private TupleDesc desc;
+    private ArrayList<Field> fields;
+    private RecordId recordId;
 
     /**
      * Create a new tuple with the specified schema (type).
@@ -22,6 +26,17 @@ public class Tuple implements Serializable {
      */
     public Tuple(TupleDesc td) {
         // some code goes here
+        if (td == null || td.numFields() < 1) {
+            throw new IllegalArgumentException("TupleDesc must have at least one field!\n");
+        }
+
+        this.desc = td;
+        this.fields = new ArrayList<>();
+
+        // add null values first so setField can be called successfully
+        for (int i = 0; i < td.numFields(); i++) {
+            this.fields.add(null);
+        }
     }
 
     /**
@@ -29,7 +44,7 @@ public class Tuple implements Serializable {
      */
     public TupleDesc getTupleDesc() {
         // some code goes here
-        return null;
+        return this.desc;
     }
 
     /**
@@ -38,7 +53,7 @@ public class Tuple implements Serializable {
      */
     public RecordId getRecordId() {
         // some code goes here
-        return null;
+        return this.recordId;
     }
 
     /**
@@ -49,6 +64,7 @@ public class Tuple implements Serializable {
      */
     public void setRecordId(RecordId rid) {
         // some code goes here
+        this.recordId = rid;
     }
 
     /**
@@ -61,6 +77,12 @@ public class Tuple implements Serializable {
      */
     public void setField(int i, Field f) {
         // some code goes here
+
+        if (i < 0 || i >= fields.size()) {
+            throw new IndexOutOfBoundsException(i + " " + fields.size() + " Invalid index!");
+        }
+
+        fields.set(i, f);
     }
 
     /**
@@ -71,7 +93,12 @@ public class Tuple implements Serializable {
      */
     public Field getField(int i) {
         // some code goes here
-        return null;
+
+        if (i < 0 || i >= fields.size()) {
+            throw new IndexOutOfBoundsException("Invalid index!");
+        }
+
+        return fields.get(i);
     }
 
     /**
@@ -84,7 +111,19 @@ public class Tuple implements Serializable {
      */
     public String toString() {
         // some code goes here
-        throw new UnsupportedOperationException("Implement this");
+        // throw new UnsupportedOperationException("Implement this");
+
+        StringBuilder sb = new StringBuilder();
+
+        for (int i = 0; i < fields.size(); i++) {
+            sb.append(fields.get(i));
+
+            if (i < fields.size() - 1) {
+                sb.append("\t");
+            }
+        }
+
+        return sb.toString();
     }
 
     /**
@@ -94,7 +133,7 @@ public class Tuple implements Serializable {
     public Iterator<Field> fields()
     {
         // some code goes here
-        return null;
+        return fields.iterator();
     }
 
     /**
@@ -103,5 +142,6 @@ public class Tuple implements Serializable {
     public void resetTupleDesc(TupleDesc td)
     {
         // some code goes here
+        this.desc = td;
     }
 }
