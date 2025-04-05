@@ -8,6 +8,8 @@ import java.util.*;
  */
 public class TupleDesc implements Serializable {
 
+    private ArrayList<TDItem> items;
+
     /**
      * A help class to facilitate organizing the information of each field
      * */
@@ -42,7 +44,7 @@ public class TupleDesc implements Serializable {
      * */
     public Iterator<TDItem> iterator() {
         // some code goes here
-        return null;
+        return items.iterator();
     }
 
     private static final long serialVersionUID = 1L;
@@ -60,6 +62,16 @@ public class TupleDesc implements Serializable {
      */
     public TupleDesc(Type[] typeAr, String[] fieldAr) {
         // some code goes here
+        if (typeAr == null || typeAr.length == 0) {
+            throw new IllegalArgumentException("typeAr must contain at least one entry!\n");
+        }
+
+        items = new ArrayList<>();
+        for (int i = 0; i < typeAr.length; i++) {
+            // use a ternary operator incase the name is null
+            TDItem td = new TDItem(typeAr[i], (fieldAr != null && i < fieldAr.length) ? fieldAr[i] : null);
+            items.add(td);
+        }
     }
 
     /**
@@ -72,6 +84,7 @@ public class TupleDesc implements Serializable {
      */
     public TupleDesc(Type[] typeAr) {
         // some code goes here
+        this(typeAr, new String[typeAr.length]);
     }
 
     /**
@@ -79,7 +92,7 @@ public class TupleDesc implements Serializable {
      */
     public int numFields() {
         // some code goes here
-        return 0;
+        return items.size();
     }
 
     /**
@@ -93,7 +106,11 @@ public class TupleDesc implements Serializable {
      */
     public String getFieldName(int i) throws NoSuchElementException {
         // some code goes here
-        return null;
+        if (i < 0 || i > this.numFields()) {
+            throw new NoSuchElementException("Invalid index!");
+        }
+
+        return items.get(i).fieldName;
     }
 
     /**
@@ -108,7 +125,12 @@ public class TupleDesc implements Serializable {
      */
     public Type getFieldType(int i) throws NoSuchElementException {
         // some code goes here
-        return null;
+        // using numFields is fine because it essentially just finds the size of the tuple
+        if (i < 0 || i > this.numFields()) {
+            throw new NoSuchElementException("Invalid index!");
+        }
+        
+        return items.get(i).fieldType;
     }
 
     /**
@@ -122,7 +144,17 @@ public class TupleDesc implements Serializable {
      */
     public int fieldNameToIndex(String name) throws NoSuchElementException {
         // some code goes here
-        return 0;
+        int i = 0;
+
+        for (TDItem item : items) {
+            if (item.fieldName.equals(name)) {
+                return i;
+            }
+        
+            i++;
+        }
+
+        throw new NoSuchElementException("No field with a matching name is found!");
     }
 
     /**
@@ -131,7 +163,14 @@ public class TupleDesc implements Serializable {
      */
     public int getSize() {
         // some code goes here
-        return 0;
+
+        int bytes = 0;
+
+        for (TDItem item : items) {
+            bytes += item.fieldType.getLen();
+        }
+
+        return bytes;
     }
 
     /**
@@ -146,7 +185,25 @@ public class TupleDesc implements Serializable {
      */
     public static TupleDesc merge(TupleDesc td1, TupleDesc td2) {
         // some code goes here
-        return null;
+
+        int size = td1.numFields() + td2.numFields();
+
+        Type[] types = new Type[size];
+        String[] names = new String[size];
+
+        for (int i = 0; i < td1.numFields(); i++) {
+            types[i] = td1.getFieldType(i);
+            names[i] = td1.getFieldName(i);
+        }
+
+        for (int i = 0; i < td2.numFields(); i++) {
+            types[td1.numFields() + i] = td1.getFieldType(i);
+            names[td1.numFields() + i] = td1.getFieldName(i);
+        }
+
+        TupleDesc td = new TupleDesc(types, names);
+
+        return td;
     }
 
     /**
@@ -162,7 +219,29 @@ public class TupleDesc implements Serializable {
 
     public boolean equals(Object o) {
         // some code goes here
-        return false;
+
+        if (o == null || !(o instanceof TupleDesc)) {
+            return false;
+        }
+
+        TupleDesc other = (TupleDesc) o;
+
+        // checks if size is equal
+        if (this.numFields() != other.numFields()) {
+            return false;
+        }
+
+        // checks if types are the same
+        for (int i = 0; i < this.numFields(); i++) {
+            Type typeOne = this.getFieldType(i);
+            Type typeTwo = other.getFieldType(i);
+
+            if (typeOne != typeTwo) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public int hashCode() {
@@ -180,6 +259,13 @@ public class TupleDesc implements Serializable {
      */
     public String toString() {
         // some code goes here
-        return "";
+
+        String str = this.getFieldType(0) + "[0](" + this.getFieldName(0) + "[0]), ";
+
+        for (int i = 0; i < this.numFields(); i++) {
+            str += ", " + this.getFieldType(i) + "[" + i + "](" + this.getFieldName(i) + "[" + i + "])";
+        }
+
+        return str;
     }
 }
