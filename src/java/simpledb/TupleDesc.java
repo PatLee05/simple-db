@@ -147,7 +147,7 @@ public class TupleDesc implements Serializable {
         int i = 0;
 
         for (TDItem item : items) {
-            if (item.fieldName.equals(name)) {
+            if (item.fieldName != null && item.fieldName.equals(name)) {
                 return i;
             }
         
@@ -197,8 +197,8 @@ public class TupleDesc implements Serializable {
         }
 
         for (int i = 0; i < td2.numFields(); i++) {
-            types[td1.numFields() + i] = td1.getFieldType(i);
-            names[td1.numFields() + i] = td1.getFieldName(i);
+            types[td1.numFields() + i] = td2.getFieldType(i);
+            names[td1.numFields() + i] = td2.getFieldName(i);
         }
 
         TupleDesc td = new TupleDesc(types, names);
