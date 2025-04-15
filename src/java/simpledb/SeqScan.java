@@ -11,6 +11,12 @@ public class SeqScan implements OpIterator {
 
     private static final long serialVersionUID = 1L;
 
+    private TransactionId tid;
+    private int tableid;
+    private String tableAlias;
+    private DbFileIterator iterator;
+    private boolean isOpen;
+
     /**
      * Creates a sequential scan over the specified table as a part of the
      * specified transaction.
@@ -29,6 +35,10 @@ public class SeqScan implements OpIterator {
      */
     public SeqScan(TransactionId tid, int tableid, String tableAlias) {
         // some code goes here
+        this.tid = tid;
+        this.tableid = tableid;
+        this.tableAlias = tableAlias;
+        this.isOpen = false;
     }
 
     /**
@@ -37,7 +47,7 @@ public class SeqScan implements OpIterator {
      *       be the actual name of the table in the catalog of the database
      * */
     public String getTableName() {
-        return null;
+        return Database.getCatalog().getTableName(tableid);
     }
 
     /**
@@ -46,7 +56,8 @@ public class SeqScan implements OpIterator {
     public String getAlias()
     {
         // some code goes here
-        return null;
+        return tableAlias;
+
     }
 
     /**
@@ -63,6 +74,8 @@ public class SeqScan implements OpIterator {
      */
     public void reset(int tableid, String tableAlias) {
         // some code goes here
+        this.tableid = tableid;
+        this.tableAlias = tableAlias;
     }
 
     public SeqScan(TransactionId tid, int tableId) {
@@ -71,6 +84,10 @@ public class SeqScan implements OpIterator {
 
     public void open() throws DbException, TransactionAbortedException {
         // some code goes here
+        DbFile dbFile = Database.getCatalog().getDatabaseFile(tableid);
+        iterator = dbFile.iterator(tid);
+        iterator.open();
+        isOpen = true;
     }
 
     /**
@@ -85,26 +102,54 @@ public class SeqScan implements OpIterator {
      */
     public TupleDesc getTupleDesc() {
         // some code goes here
-        return null;
+        TupleDesc originalTD = Database.getCatalog().getTupleDesc(tableid);
+        int numFields = originalTD.numFields();
+
+        // arrays for renamed fialed names
+        Type[] types = new Type[numFields];
+        String[] fieldNames = new String[numFields];
+
+        for (int i = 0; i < numFields; i++) {
+            types[i] = originalTD.getFieldType(i);
+            String originalFieldName = originalTD.getFieldName(i);
+            fieldNames[i] = tableAlias + "." + originalFieldName;
+        }
+
+        return new TupleDesc(types, fieldNames);
     }
 
     public boolean hasNext() throws TransactionAbortedException, DbException {
         // some code goes here
-        return false;
+        if (!isOpen) {
+            throw new IllegalStateException("Iterator not open");
+        }
+        return iterator.hasNext();
     }
 
     public Tuple next() throws NoSuchElementException,
             TransactionAbortedException, DbException {
         // some code goes here
-        return null;
+        if (!isOpen) {
+            throw new IllegalStateException("Iterator not open");
+        }
+        return iterator.next();
     }
 
     public void close() {
         // some code goes here
+        if (isOpen) {
+            iterator.close();
+            isOpen = false;
+        }
     }
 
     public void rewind() throws DbException, NoSuchElementException,
             TransactionAbortedException {
         // some code goes here
+        if (!isOpen) {
+            throw new IllegalStateException("Iterator not open");
+        }
+        iterator.rewind();
+
     }
 }
