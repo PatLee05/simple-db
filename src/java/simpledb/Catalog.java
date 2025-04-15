@@ -5,7 +5,6 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The Catalog keeps track of all available tables in the database and their
@@ -22,8 +21,16 @@ public class Catalog {
      * Constructor.
      * Creates a new, empty catalog.
      */
+    private final HashMap<Integer, DbFile> idFile; // tableID -->  object
+    private final HashMap<Integer, String> idName; // tableID --> name
+    private final HashMap<Integer, String> idPKey; // tableID --> primary key field name
+    private final HashMap<String, Integer> nameId; // name --> tableID
     public Catalog() {
         // some code goes here
+        idFile = new HashMap<>();
+        idName = new HashMap<>();
+        idPKey = new HashMap<>();
+        nameId = new HashMap<>();
     }
 
     /**
@@ -37,6 +44,26 @@ public class Catalog {
      */
     public void addTable(DbFile file, String name, String pkeyField) {
         // some code goes here
+        if (name == null) {
+            throw new IllegalArgumentException("Name cannot be null.");
+        }
+        int tableID = file.getId();
+
+        // name already exists --> remove old table with name
+        if (nameId.containsKey(name)) {
+            int oldId = nameId.get(name);
+            if (oldId != tableID) { // remove ONLY if it is not the same table
+                idFile.remove(oldId);
+                idName.remove(oldId);
+                idPKey.remove(oldId);
+            }
+        }
+
+        idFile.put(tableID, file);
+        idName.put(tableID, name);
+        idPKey.put(tableID, pkeyField);
+        nameId.put(name, tableID);
+
     }
 
     public void addTable(DbFile file, String name) {
@@ -60,7 +87,10 @@ public class Catalog {
      */
     public int getTableId(String name) throws NoSuchElementException {
         // some code goes here
-        return 0;
+        if (name == null || !nameId.containsKey(name)) {
+            throw new NoSuchElementException("Table " + name + " does not exist");
+        }
+        return nameId.get(name);
     }
 
     /**
@@ -71,7 +101,8 @@ public class Catalog {
      */
     public TupleDesc getTupleDesc(int tableid) throws NoSuchElementException {
         // some code goes here
-        return null;
+        DbFile file = getDatabaseFile(tableid);  // throws NoSuchElementException if table doesn't exist
+        return file.getTupleDesc();
     }
 
     /**
@@ -82,27 +113,40 @@ public class Catalog {
      */
     public DbFile getDatabaseFile(int tableid) throws NoSuchElementException {
         // some code goes here
-        return null;
+        if (!idFile.containsKey(tableid)) {
+            throw new NoSuchElementException("Table with id " + tableid + " does not exist");
+        }
+        return idFile.get(tableid);
     }
 
     public String getPrimaryKey(int tableid) {
         // some code goes here
-        return null;
+        if (!idPKey.containsKey(tableid)) {
+            throw new NoSuchElementException("Table with id " + tableid + " does not exist");
+        }
+        return idPKey.get(tableid);
     }
 
     public Iterator<Integer> tableIdIterator() {
         // some code goes here
-        return null;
+        return idFile.keySet().iterator();
     }
 
     public String getTableName(int id) {
         // some code goes here
-        return null;
+        if (!idName.containsKey(id)) {
+            throw new NoSuchElementException("Table with id " + id + " does not exist");
+        }
+        return idName.get(id);
     }
     
     /** Delete all tables from the catalog */
     public void clear() {
         // some code goes here
+        idFile.clear();
+        idName.clear();
+        idPKey.clear();
+        nameId.clear();
     }
     
     /**

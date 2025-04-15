@@ -2,7 +2,7 @@ package simpledb;
 
 import java.io.*;
 
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.*;
 
 /**
  * BufferPool manages the reading and writing of pages into memory from
@@ -26,6 +26,9 @@ public class BufferPool {
     constructor instead. */
     public static final int DEFAULT_PAGES = 50;
 
+    private HashMap<PageId, Page> pages;
+    private int maxNumPages;
+
     /**
      * Creates a BufferPool that caches up to numPages pages.
      *
@@ -33,6 +36,8 @@ public class BufferPool {
      */
     public BufferPool(int numPages) {
         // some code goes here
+        this.pages = new HashMap<PageId, Page>();
+        this.maxNumPages = numPages;
     }
     
     public static int getPageSize() {
@@ -67,7 +72,20 @@ public class BufferPool {
     public  Page getPage(TransactionId tid, PageId pid, Permissions perm)
         throws TransactionAbortedException, DbException {
         // some code goes here
-        return null;
+        // case 1: page is already in buffer pool
+        if (pages.containsKey(pid)) {
+            return pages.get(pid);
+        }
+
+        // case 2: page is not already in bufferpool
+        if (pages.size() >= maxNumPages) {
+            throw new DbException("Buffer pool is full");
+        }
+
+        DbFile dbFile = Database.getCatalog().getDatabaseFile(pid.getTableId());
+        Page page = dbFile.readPage(pid);
+        pages.put(pid, page);
+        return page;
     }
 
     /**
