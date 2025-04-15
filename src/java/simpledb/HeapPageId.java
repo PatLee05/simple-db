@@ -1,7 +1,11 @@
 package simpledb;
 
+import java.util.Objects;
+
 /** Unique identifier for HeapPage objects. */
 public class HeapPageId implements PageId {
+    private int tableId;
+    private int pgNo;
 
     /**
      * Constructor. Create a page id structure for a specific page of a
@@ -12,12 +16,14 @@ public class HeapPageId implements PageId {
      */
     public HeapPageId(int tableId, int pgNo) {
         // some code goes here
+        this.tableId = tableId;
+        this.pgNo = pgNo;
     }
 
     /** @return the table associated with this PageId */
     public int getTableId() {
         // some code goes here
-        return 0;
+        return this.tableId;
     }
 
     /**
@@ -26,7 +32,7 @@ public class HeapPageId implements PageId {
      */
     public int getPageNumber() {
         // some code goes here
-        return 0;
+        return this.pgNo;
     }
 
     /**
@@ -37,7 +43,10 @@ public class HeapPageId implements PageId {
      */
     public int hashCode() {
         // some code goes here
-        throw new UnsupportedOperationException("implement this");
+
+        int hashed = Objects.hash(tableId, pgNo);
+
+        return hashed;
     }
 
     /**
@@ -49,6 +58,19 @@ public class HeapPageId implements PageId {
      */
     public boolean equals(Object o) {
         // some code goes here
+
+        if (o instanceof PageId) {
+            PageId idTwo = (PageId) o;
+            int tableTwo = idTwo.getTableId();
+            int pageTwo = idTwo.getPageNumber();
+
+            if (pageTwo == this.pgNo && tableTwo == this.tableId) {
+                return true;
+            }
+
+            return false;
+        }
+
         return false;
     }
 
