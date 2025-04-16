@@ -341,16 +341,18 @@ public class HeapPage implements Page {
     public Iterator<Tuple> iterator() {
         // some code goes here
 
-        // used an arraylist because it has a built-in iterator
+        // use an arraylist because it has a built-in iterator
         ArrayList<Tuple> arr = new ArrayList<>();
 
+        // makes sure it doesn't return tuples in empty slots
         for (int i = 0; i < this.tuples.length; i++) {
             if (this.isSlotUsed(i)) {
                 arr.add(tuples[i]);
             }
         }
 
-        return arr.iterator();
+        // use unmodifiableList so that it throws an UnsupportedOperationException when remove is called
+        return Collections.unmodifiableList(arr).iterator();
     }
 
 }

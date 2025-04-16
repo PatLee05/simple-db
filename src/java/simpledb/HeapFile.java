@@ -15,6 +15,9 @@ import java.util.*;
  */
 public class HeapFile implements DbFile {
 
+    private TupleDesc td;
+    private File f;
+
     /**
      * Constructs a heap file backed by the specified file.
      * 
@@ -24,6 +27,8 @@ public class HeapFile implements DbFile {
      */
     public HeapFile(File f, TupleDesc td) {
         // some code goes here
+        this.f = f;
+        this.td = td;
     }
 
     /**
@@ -33,7 +38,7 @@ public class HeapFile implements DbFile {
      */
     public File getFile() {
         // some code goes here
-        return null;
+        return this.f;
     }
 
     /**
@@ -47,7 +52,7 @@ public class HeapFile implements DbFile {
      */
     public int getId() {
         // some code goes here
-        throw new UnsupportedOperationException("implement this");
+        return f.getAbsoluteFile().hashCode();
     }
 
     /**
@@ -57,13 +62,30 @@ public class HeapFile implements DbFile {
      */
     public TupleDesc getTupleDesc() {
         // some code goes here
-        throw new UnsupportedOperationException("implement this");
+        return this.td;
     }
 
     // see DbFile.java for javadocs
     public Page readPage(PageId pid) {
         // some code goes here
-        return null;
+
+        // find the byte offset
+        int offset = pid.getPageNumber() * BufferPool.getPageSize();
+
+        // use RandomAccessFile to navigate and read the file
+        try (RandomAccessFile file = new RandomAccessFile(this.f, "r")) {
+            // position the file pointer at the start of the page
+            file.seek(offset);
+
+            // read page.length bytes from the file into the byte array
+            byte[] content = new byte[BufferPool.getPageSize()];
+            file.read(content, 0, BufferPool.getPageSize());
+            return new HeapPage((HeapPageId) pid, content);
+        } catch (FileNotFoundException e) {
+            throw new IllegalArgumentException("Page does not exist!");
+        } catch (IOException e) {
+            throw new IllegalArgumentException("I/O error!");
+        }
     }
 
     // see DbFile.java for javadocs
@@ -77,7 +99,9 @@ public class HeapFile implements DbFile {
      */
     public int numPages() {
         // some code goes here
-        return 0;
+
+        // round up because the remaining bytes might contain data
+        return (int) Math.ceil(f.length() / BufferPool.getPageSize());
     }
 
     // see DbFile.java for javadocs
@@ -99,7 +123,91 @@ public class HeapFile implements DbFile {
     // see DbFile.java for javadocs
     public DbFileIterator iterator(TransactionId tid) {
         // some code goes here
-        return null;
+        return new HeapFileIterator(this, tid);
+    }
+
+    public class HeapFileIterator implements DbFileIterator {
+
+        private HeapFile heapfile;
+        private TransactionId tid;
+        private int pageNum;
+        private Iterator<Tuple> iterator;
+        private boolean isOpen;
+
+        public HeapFileIterator(HeapFile hf, TransactionId tid) {
+            this.heapfile = hf;
+            this.tid = tid;
+            this.pageNum = -1;
+            this.iterator = null;
+            this.isOpen = false;
+        }
+
+        public void open() throws DbException, TransactionAbortedException {
+            if (this.isOpen) {
+                throw new DbException("Iterator is open!");
+            }
+
+            isOpen = true;
+            pageNum = 0;
+            getIterator(pageNum);
+        }
+
+        public void getIterator(int pageNum) throws DbException, TransactionAbortedException {
+            // get Tuple iterator from HeapPage
+            if (pageNum < 0 || pageNum >= heapfile.numPages()) {
+                this.iterator = null;
+            }
+            HeapPageId pid = new HeapPageId(heapfile.getId(), pageNum);
+            HeapPage page = (HeapPage) Database.getBufferPool().getPage(tid, pid, Permissions.READ_ONLY);
+            this.iterator = page.iterator();
+        }
+
+        public boolean hasNext() throws DbException, TransactionAbortedException {
+            if (!isOpen) {
+                return false;
+            }
+
+            // checks if the current page still has tuples
+            if (iterator != null && iterator.hasNext()) {
+                return true;
+            }
+
+            // if the current page does not have any tuples, it will loop until it finds a page with tuples
+            // or until it reaches the end of the heapfile
+            while ((iterator == null || !iterator.hasNext()) && pageNum < heapfile.numPages() - 1) {
+                pageNum++;
+                getIterator(pageNum);
+            }
+
+            return (iterator != null && iterator.hasNext());
+        }
+
+        public Tuple next() throws DbException, TransactionAbortedException, NoSuchElementException {
+            if (!isOpen) {
+                throw new NoSuchElementException("Iterator is not open!");
+            }
+
+            if (!hasNext()) {
+                throw new NoSuchElementException("No more tuples!");
+            }
+
+            return iterator.next();
+        }
+
+        public void rewind() throws DbException, TransactionAbortedException {
+            if (!isOpen) {
+                throw new DbException("Iterator is not open!");
+            }
+
+            this.close();
+            this.open();
+        }
+
+        public void close() {
+            this.pageNum = -1;
+            this.iterator = null;
+            this.isOpen = false;
+        }
     }
 
 }
