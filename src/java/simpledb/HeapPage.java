@@ -67,19 +67,24 @@ public class HeapPage implements Page {
     */
     private int getNumTuples() {        
         // some code goes here
-        return 0;
+        // formula = floor((BufferPool.PAGE_SIZE * 8) / (_tuple size_ * 8 + 1))
 
+        int bufsize = BufferPool.getPageSize();
+        int tupsize = td.getSize();
+
+        return (int) Math.floor((bufsize * 8) / (tupsize * 8 + 1));
     }
 
     /**
      * Computes the number of bytes in the header of a page in a HeapFile with each tuple occupying tupleSize bytes
      * @return the number of bytes in the header of a page in a HeapFile with each tuple occupying tupleSize bytes
      */
-    private int getHeaderSize() {        
-        
+    private int getHeaderSize() {
         // some code goes here
-        return 0;
-                 
+        // formula = ceiling(tupsPerPage/8)
+
+        // make getNumTuples() a double to get an accurate division
+       return (int) Math.ceil((double) this.getNumTuples() / 8);
     }
     
     /** Return a view of this page before it was modified
@@ -111,8 +116,8 @@ public class HeapPage implements Page {
      * @return the PageId associated with this page.
      */
     public HeapPageId getId() {
-    // some code goes here
-    throw new UnsupportedOperationException("implement this");
+        // some code goes here
+        return pid;
     }
 
     /**
@@ -282,7 +287,17 @@ public class HeapPage implements Page {
      */
     public int getNumEmptySlots() {
         // some code goes here
-        return 0;
+
+        int count = 0;
+
+        // checks individually if slot is used
+        for (int i = 0; i < this.numSlots; i++) {
+            if (!this.isSlotUsed(i)) {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     /**
@@ -290,6 +305,24 @@ public class HeapPage implements Page {
      */
     public boolean isSlotUsed(int i) {
         // some code goes here
+
+        // checks if index is valid
+        if (i < 0 || i >= this.numSlots) {
+            throw new IllegalArgumentException("Invalid index!");
+        }
+
+        int byteIdx = i / 8;
+        int bitIdx = i % 8;
+
+        // shift the bits by bitIdx so that
+        // the slot we are looking for is at the rightmost position
+        // then use bitmasking to get only the bit at the last position
+        // if the bit is 1, the slot is used
+        // if the bit is 0, the slot is empty
+        if (((header[byteIdx] >> bitIdx) & 1) == 1) {
+            return true;
+        }
+
         return false;
     }
 
@@ -307,7 +340,17 @@ public class HeapPage implements Page {
      */
     public Iterator<Tuple> iterator() {
         // some code goes here
-        return null;
+
+        // used an arraylist because it has a built-in iterator
+        ArrayList<Tuple> arr = new ArrayList<>();
+
+        for (int i = 0; i < this.tuples.length; i++) {
+            if (this.isSlotUsed(i)) {
+                arr.add(tuples[i]);
+            }
+        }
+
+        return arr.iterator();
     }
 
 }
