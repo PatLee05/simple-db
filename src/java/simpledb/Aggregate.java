@@ -9,6 +9,16 @@ import java.util.*;
  */
 public class Aggregate extends Operator {
 
+    private OpIterator child;
+
+    private OpIterator results;
+
+    private int afield;
+
+    private int gfield;
+
+    private Aggregator.Op aop;
+
     private static final long serialVersionUID = 1L;
 
     /**
@@ -30,7 +40,12 @@ public class Aggregate extends Operator {
      *            The aggregation operator to use
      */
     public Aggregate(OpIterator child, int afield, int gfield, Aggregator.Op aop) {
-	// some code goes here
+	    // some code goes here
+
+        this.child = child;
+        this.afield = afield;
+        this.gfield = gfield;
+        this.aop = aop;
     }
 
     /**
@@ -39,8 +54,13 @@ public class Aggregate extends Operator {
      *         {@link simpledb.Aggregator#NO_GROUPING}
      * */
     public int groupField() {
-	// some code goes here
-	return -1;
+	    // some code goes here
+
+        if (this.gfield == Aggregator.NO_GROUPING) {
+            return Aggregator.NO_GROUPING;
+        }
+
+	    return this.gfield;
     }
 
     /**
@@ -49,16 +69,21 @@ public class Aggregate extends Operator {
      *         null;
      * */
     public String groupFieldName() {
-	// some code goes here
-	return null;
+        // some code goes here
+
+        if (this.gfield == Aggregator.NO_GROUPING) {
+            return null;
+        }
+
+        return child.getTupleDesc().getFieldName(gfield);
     }
 
     /**
      * @return the aggregate field
      * */
     public int aggregateField() {
-	// some code goes here
-	return -1;
+        // some code goes here
+        return this.afield;
     }
 
     /**
@@ -66,25 +91,50 @@ public class Aggregate extends Operator {
      *         tuples
      * */
     public String aggregateFieldName() {
-	// some code goes here
-	return null;
+        // some code goes here
+        return child.getTupleDesc().getFieldName(afield);
     }
 
     /**
      * @return return the aggregate operator
      * */
     public Aggregator.Op aggregateOp() {
-	// some code goes here
-	return null;
+	    // some code goes here
+	    return this.aop;
     }
 
     public static String nameOfAggregatorOp(Aggregator.Op aop) {
-	return aop.toString();
+	    return aop.toString();
     }
 
     public void open() throws NoSuchElementException, DbException,
 	    TransactionAbortedException {
-	// some code goes here
+	    // some code goes here
+
+        // opens the iterator
+        super.open();
+        child.open();
+
+        Type gType = child.getTupleDesc().getFieldType(gfield);
+        Type aType = child.getTupleDesc().getFieldType(afield);
+        Aggregator aggr;
+
+        // creates an Integer/String aggregator
+        if (aType == Type.INT_TYPE) {
+            aggr = new IntegerAggregator(gfield, gType, afield, aop);
+        } else {
+            aggr = new StringAggregator(gfield, gType, afield, aop);
+        }
+
+        // add tuples into the aggregator
+        while (child.hasNext()) {
+            aggr.mergeTupleIntoGroup(child.next());
+        }
+
+        // creates an iterator of the aggregated results
+        this.results = aggr.iterator();
+
+        results.open();
     }
 
     /**
@@ -95,12 +145,19 @@ public class Aggregate extends Operator {
      * aggregate. Should return null if there are no more tuples.
      */
     protected Tuple fetchNext() throws TransactionAbortedException, DbException {
-	// some code goes here
-	return null;
+        // some code goes here
+
+        if (!results.hasNext()) {
+            return null;
+        }
+
+        return results.next();
     }
 
     public void rewind() throws DbException, TransactionAbortedException {
-	// some code goes here
+	    // some code goes here
+        this.child.rewind();
+        this.results.rewind();
     }
 
     /**
@@ -115,23 +172,41 @@ public class Aggregate extends Operator {
      * iterator.
      */
     public TupleDesc getTupleDesc() {
-	// some code goes here
-	return null;
+        // some code goes here
+        Type aggrType = child.getTupleDesc().getFieldType(afield);
+        String aggrName = nameOfAggregatorOp(aop) + "(" + child.getTupleDesc().getFieldName(afield) + ")";
+
+        if (gfield == Aggregator.NO_GROUPING) {
+            return new TupleDesc(new Type[]{aggrType},
+                                 new String[]{aggrName});
+        } else {
+            return new TupleDesc(new Type[]{child.getTupleDesc().getFieldType(gfield), aggrType},
+                                 new String[]{child.getTupleDesc().getFieldName(gfield), aggrName});
+        }
     }
 
     public void close() {
-	// some code goes here
+	    // some code goes here
+        super.close();
+        this.child.close();
+        this.results.close();
     }
 
     @Override
     public OpIterator[] getChildren() {
-	// some code goes here
-	return null;
+        // some code goes here
+        return new OpIterator[]{child};
     }
 
     @Override
     public void setChildren(OpIterator[] children) {
-	// some code goes here
+	    // some code goes here
+
+        if (children.length <= 0) {
+            throw new IllegalArgumentException("Need at least one child!");
+        }
+
+        this.child = children[0];
     }
     
 }
