@@ -1,9 +1,22 @@
 package simpledb;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+
 /**
  * Knows how to compute some aggregate over a set of StringFields.
  */
 public class StringAggregator implements Aggregator {
+
+    private int gbfield;
+
+    private Type gbfieldtype;
+
+    private int afield;
+
+    private Op what;
+
+    private HashMap<Field, Integer> count;
 
     private static final long serialVersionUID = 1L;
 
@@ -18,6 +31,16 @@ public class StringAggregator implements Aggregator {
 
     public StringAggregator(int gbfield, Type gbfieldtype, int afield, Op what) {
         // some code goes here
+
+        if (what != Op.COUNT) {
+            throw new IllegalArgumentException("Operation not supported!");
+        }
+
+        this.gbfield = gbfield;
+        this.gbfieldtype = gbfieldtype;
+        this.afield = afield;
+        this.what = what;
+        this.count = new HashMap<>();
     }
 
     /**
@@ -26,6 +49,24 @@ public class StringAggregator implements Aggregator {
      */
     public void mergeTupleIntoGroup(Tuple tup) {
         // some code goes here
+
+        Field groupField;
+
+        if (gbfield == Aggregator.NO_GROUPING) {
+            // if NO_GROUPING, null
+            groupField = null;
+        } else {
+            // get the value of the group-by field
+            groupField = tup.getField(gbfield);
+        }
+
+        // add groupKey to HashMap if new
+        if (!count.containsKey(groupField)) {
+            count.put(groupField, 1);
+        } else {
+            // update the hashmap if not new
+            count.put(groupField, count.get(groupField) + 1);
+        }
     }
 
     /**
@@ -38,7 +79,36 @@ public class StringAggregator implements Aggregator {
      */
     public OpIterator iterator() {
         // some code goes here
-        throw new UnsupportedOperationException("please implement me for lab2");
+
+        ArrayList<Tuple> list = new ArrayList<>();
+        TupleDesc td;
+        int aggregateVal;
+
+        // case 1: no grouping
+        if (gbfield == Aggregator.NO_GROUPING) {
+            td = new TupleDesc(new Type[]{Type.INT_TYPE});
+            Tuple tup = new Tuple(td);
+
+            aggregateVal = count.get(null);
+
+            tup.setField(0, new IntField(aggregateVal));
+            list.add(tup);
+        } else { // case 2: grouping
+            td = new TupleDesc(new Type[]{gbfieldtype, Type.INT_TYPE});
+
+            // get aggregateVal per group
+            for (Field group : count.keySet()) {
+                Tuple tup = new Tuple(td);
+
+                aggregateVal = count.get(group);
+
+                tup.setField(0, group);
+                tup.setField(1, new IntField(aggregateVal));
+                list.add(tup);
+            }
+        }
+
+        return new TupleIterator(td, list);
     }
 
 }

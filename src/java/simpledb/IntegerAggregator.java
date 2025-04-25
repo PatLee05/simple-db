@@ -75,8 +75,6 @@ public class IntegerAggregator implements Aggregator {
 
         // add groupKey to HashMap if new
         if (!aggr.containsKey(groupField)) {
-            // no need to update aggr if Op.COUNT
-            // because aggr is not used
             if (what == Op.COUNT) {
                aggr.put(groupField, 1);
             } else {
@@ -98,7 +96,7 @@ public class IntegerAggregator implements Aggregator {
             } else if (what == Op.MAX) {
                 aggr.put(groupField, Math.max(aggr.get(groupField), val));
             } else {
-                throw new UnsupportedOperationException("Unsupported operation!");
+                throw new IllegalArgumentException("Operation not supported!");
             }
         }
     }
@@ -125,7 +123,6 @@ public class IntegerAggregator implements Aggregator {
 
             // get aggregateVal
             // use 'null' key
-
             if (what == Op.COUNT) {
                 aggregateVal = count.get(null);
             } else if (what == Op.AVG) {
@@ -139,6 +136,7 @@ public class IntegerAggregator implements Aggregator {
         } else { // case 2: grouping
             td = new TupleDesc(new Type[]{gbfieldtype, Type.INT_TYPE});
 
+            // get aggregateVal per group
             for (Field group : aggr.keySet()) {
                 Tuple tup = new Tuple(td);
                 if (what == Op.COUNT) {
