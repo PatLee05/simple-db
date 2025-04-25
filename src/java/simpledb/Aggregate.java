@@ -115,12 +115,13 @@ public class Aggregate extends Operator {
         super.open();
         child.open();
 
-        Type gType = child.getTupleDesc().getFieldType(gfield);
+//        Type gType = child.getTupleDesc().getFieldType(gfield);
+        Type gType = (gfield == Aggregator.NO_GROUPING) ? null : child.getTupleDesc().getFieldType(gfield);
         Type aType = child.getTupleDesc().getFieldType(afield);
         Aggregator aggr;
 
         // creates an Integer/String aggregator
-        if (aType == Type.INT_TYPE) {
+        if (aType.equals(Type.INT_TYPE)) {
             aggr = new IntegerAggregator(gfield, gType, afield, aop);
         } else {
             aggr = new StringAggregator(gfield, gType, afield, aop);
