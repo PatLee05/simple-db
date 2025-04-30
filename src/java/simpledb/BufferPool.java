@@ -79,7 +79,7 @@ public class BufferPool {
 
         // case 2: page is not already in bufferpool
         if (pages.size() >= maxNumPages) {
-            throw new DbException("Buffer pool is full");
+            evictPage();
         }
 
         DbFile dbFile = Database.getCatalog().getDatabaseFile(pid.getTableId());
@@ -206,6 +206,9 @@ public class BufferPool {
     public synchronized void flushAllPages() throws IOException {
         // some code goes here
         // not necessary for lab1
+        for (PageId pid : pages.keySet()) {
+            flushPage(pid);
+        }
 
     }
 
@@ -220,6 +223,7 @@ public class BufferPool {
     public synchronized void discardPage(PageId pid) {
         // some code goes here
         // not necessary for lab1
+        pages.remove(pid);
     }
 
     /**
@@ -229,6 +233,16 @@ public class BufferPool {
     private synchronized  void flushPage(PageId pid) throws IOException {
         // some code goes here
         // not necessary for lab1
+        Page page = pages.get(pid);
+        if (page == null) {
+            return; // this means page is not in buffer pool
+        }
+        // check if this page is dirty
+        if (page.isDirty() != null) {
+            DbFile dbFile = Database.getCatalog().getDatabaseFile(pid.getTableId());
+            dbFile.writePage(page); // (i) write to disk
+            page.markDirty(false, null); // (ii) mark as not dirty
+        }
     }
 
     /** Write all pages of the specified transaction to disk.
@@ -245,6 +259,24 @@ public class BufferPool {
     private synchronized  void evictPage() throws DbException {
         // some code goes here
         // not necessary for lab1
+        if (pages.isEmpty()) {
+            throw new DbException("Buffer pool is empty, cannot evict");
+        }
+
+        // select a random page
+        Random r = new Random();
+        PageId[] pageIds = pages.keySet().toArray(new PageId[0]);
+        PageId pid = pageIds[r.nextInt(pageIds.length)];
+
+        // flush the page if it is dirty
+        try {
+            flushPage(pid);
+        } catch (IOException e) {
+            throw new DbException("Failed to flush page during eviction: " + e.getMessage());
+        }
+
+        // remove it from buffer pool
+        pages.remove(pid);
     }
 
 }
