@@ -1,5 +1,7 @@
 package simpledb;
 
+import java.io.IOException;
+
 /**
  * Inserts tuples read from the child operator into the tableId specified in the
  * constructor
@@ -7,6 +9,14 @@ package simpledb;
 public class Insert extends Operator {
 
     private static final long serialVersionUID = 1L;
+
+    private TransactionId t;
+
+    private OpIterator child;
+
+    private int tableId;
+
+    private boolean inserted;
 
     /**
      * Constructor.
@@ -24,23 +34,43 @@ public class Insert extends Operator {
     public Insert(TransactionId t, OpIterator child, int tableId)
             throws DbException {
         // some code goes here
+
+        this.t = t;
+        this.child = child;
+        this.tableId = tableId;
+        this.inserted = false;
+
+        TupleDesc newTD = Database.getCatalog().getTupleDesc(tableId);
+
+        if (!newTD.equals(child.getTupleDesc())) {
+            throw new DbException("The tuple descriptions don't match!");
+        }
     }
 
     public TupleDesc getTupleDesc() {
         // some code goes here
-        return null;
+
+        Type[] types = new Type[]{Type.INT_TYPE};
+
+        return new TupleDesc(types);
     }
 
     public void open() throws DbException, TransactionAbortedException {
         // some code goes here
+
+        super.open();
+        child.open();
     }
 
     public void close() {
         // some code goes here
+        super.close();
+        child.close();
     }
 
     public void rewind() throws DbException, TransactionAbortedException {
         // some code goes here
+        child.rewind();
     }
 
     /**
@@ -58,17 +88,50 @@ public class Insert extends Operator {
      */
     protected Tuple fetchNext() throws TransactionAbortedException, DbException {
         // some code goes here
-        return null;
+
+        // return null if the tuple has been inserted
+        // to prevent multiple insertions
+        if (inserted) {
+            return null;
+        }
+
+        BufferPool bp = Database.getBufferPool();
+        int count = 0;
+
+        // add the tuples
+        while (child.hasNext()) {
+            Tuple tup = child.next();
+
+            try {
+                bp.insertTuple(this.t, this.tableId, tup);
+            } catch (IOException e) {
+                throw new DbException("Insertion failed!");
+            }
+
+            count++;
+        }
+
+        // create a 1-field tuple containing the number of inserted records
+        Tuple num = new Tuple(this.getTupleDesc());
+        num.setField(0, new IntField(count));
+
+        // successfully inserted
+        inserted = true;
+
+        return num;
     }
 
     @Override
     public OpIterator[] getChildren() {
         // some code goes here
-        return null;
+        return new OpIterator[]{child};
     }
 
     @Override
     public void setChildren(OpIterator[] children) {
         // some code goes here
+        if (children.length > 0) {
+            child = children[0];
+        }
     }
 }
