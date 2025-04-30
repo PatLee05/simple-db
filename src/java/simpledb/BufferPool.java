@@ -151,6 +151,17 @@ public class BufferPool {
         throws DbException, IOException, TransactionAbortedException {
         // some code goes here
         // not necessary for lab1
+
+        HeapFile hf = (HeapFile) Database.getCatalog().getDatabaseFile(tableId);
+
+        // get the list of pages that were modified
+        ArrayList<Page> dirtyPages = hf.insertTuple(tid, t);
+
+        // for every page, mark it as dirty and add/update the page to the buffer pool
+        for (Page p : dirtyPages) {
+            p.markDirty(true, tid);
+            this.pages.put(p.getId(), p);
+        }
     }
 
     /**
@@ -170,6 +181,21 @@ public class BufferPool {
         throws DbException, IOException, TransactionAbortedException {
         // some code goes here
         // not necessary for lab1
+
+        // get its table id and heap file
+        int tableId = t.getRecordId().getPageId().getTableId();
+
+        HeapFile hf =(HeapFile) Database.getCatalog().getDatabaseFile(tableId);
+
+        // get the list of pages that were modified
+        ArrayList<Page> dirtyPages = hf.deleteTuple(tid, t);
+
+        // for every page, mark it as dirty and add/update the page to the buffer pool
+        for (Page p : dirtyPages) {
+            p.markDirty(true, tid);
+            this.pages.put(p.getId(), p);
+        }
+
     }
 
     /**
