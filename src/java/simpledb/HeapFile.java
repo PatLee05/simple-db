@@ -26,7 +26,6 @@ public class HeapFile implements DbFile {
      *            file.
      */
     public HeapFile(File f, TupleDesc td) {
-        // some code goes here
         this.f = f;
         this.td = td;
     }
@@ -37,7 +36,6 @@ public class HeapFile implements DbFile {
      * @return the File backing this HeapFile on disk.
      */
     public File getFile() {
-        // some code goes here
         return this.f;
     }
 
@@ -51,7 +49,6 @@ public class HeapFile implements DbFile {
      * @return an ID uniquely identifying this HeapFile.
      */
     public int getId() {
-        // some code goes here
         return f.getAbsoluteFile().hashCode();
     }
 
@@ -61,13 +58,11 @@ public class HeapFile implements DbFile {
      * @return TupleDesc of this DbFile.
      */
     public TupleDesc getTupleDesc() {
-        // some code goes here
         return this.td;
     }
 
     // see DbFile.java for javadocs
     public Page readPage(PageId pid) {
-        // some code goes here
 
         // find the byte offset
         int offset = pid.getPageNumber() * BufferPool.getPageSize();
@@ -90,9 +85,6 @@ public class HeapFile implements DbFile {
 
     // see DbFile.java for javadocs
     public void writePage(Page page) throws IOException {
-        // some code goes here
-        // not necessary for lab1
-
         int offset = page.getId().getPageNumber() * BufferPool.getPageSize();
 
         byte[] content = page.getPageData();
@@ -110,8 +102,6 @@ public class HeapFile implements DbFile {
      * Returns the number of pages in this HeapFile.
      */
     public int numPages() {
-        // some code goes here
-
         // round up because the remaining bytes might contain data
         return (int) Math.ceil(f.length() / BufferPool.getPageSize());
     }
@@ -119,9 +109,6 @@ public class HeapFile implements DbFile {
     // see DbFile.java for javadocs
     public ArrayList<Page> insertTuple(TransactionId tid, Tuple t)
             throws DbException, IOException, TransactionAbortedException {
-        // some code goes here
-        // not necessary for lab1
-
         ArrayList<Page> list = new ArrayList<>();
 
         // iterate over the pages until we find an empty slot
@@ -157,9 +144,6 @@ public class HeapFile implements DbFile {
     // see DbFile.java for javadocs
     public ArrayList<Page> deleteTuple(TransactionId tid, Tuple t) throws DbException,
             TransactionAbortedException {
-        // some code goes here
-        // not necessary for lab1
-
         // get the page where the tuple is stored
         RecordId rid = t.getRecordId();
 
@@ -183,7 +167,6 @@ public class HeapFile implements DbFile {
 
     // see DbFile.java for javadocs
     public DbFileIterator iterator(TransactionId tid) {
-        // some code goes here
         return new HeapFileIterator(this, tid);
     }
 

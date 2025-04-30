@@ -61,7 +61,6 @@ public class TupleDesc implements Serializable {
      *            be null.
      */
     public TupleDesc(Type[] typeAr, String[] fieldAr) {
-        // some code goes here
         if (typeAr == null || typeAr.length == 0) {
             throw new IllegalArgumentException("typeAr must contain at least one entry!\n");
         }
@@ -83,7 +82,6 @@ public class TupleDesc implements Serializable {
      *            TupleDesc. It must contain at least one entry.
      */
     public TupleDesc(Type[] typeAr) {
-        // some code goes here
         this(typeAr, new String[typeAr.length]);
     }
 
@@ -91,7 +89,6 @@ public class TupleDesc implements Serializable {
      * @return the number of fields in this TupleDesc
      */
     public int numFields() {
-        // some code goes here
         return items.size();
     }
 
@@ -105,7 +102,6 @@ public class TupleDesc implements Serializable {
      *             if i is not a valid field reference.
      */
     public String getFieldName(int i) throws NoSuchElementException {
-        // some code goes here
         if (i < 0 || i >= this.numFields()) {
             throw new IndexOutOfBoundsException("Invalid index!");
         }
@@ -124,7 +120,6 @@ public class TupleDesc implements Serializable {
      *             if i is not a valid field reference.
      */
     public Type getFieldType(int i) throws NoSuchElementException {
-        // some code goes here
         // using numFields is fine because it essentially just finds the size of the tuple
         if (i < 0 || i >= this.numFields()) {
             throw new NoSuchElementException("Invalid index!");
@@ -143,7 +138,6 @@ public class TupleDesc implements Serializable {
      *             if no field with a matching name is found.
      */
     public int fieldNameToIndex(String name) throws NoSuchElementException {
-        // some code goes here
         int i = 0;
 
         for (TDItem item : items) {
@@ -162,8 +156,6 @@ public class TupleDesc implements Serializable {
      *         Note that tuples from a given TupleDesc are of a fixed size.
      */
     public int getSize() {
-        // some code goes here
-
         int bytes = 0;
 
         for (TDItem item : items) {
@@ -184,8 +176,6 @@ public class TupleDesc implements Serializable {
      * @return the new TupleDesc
      */
     public static TupleDesc merge(TupleDesc td1, TupleDesc td2) {
-        // some code goes here
-
         int size = td1.numFields() + td2.numFields();
 
         Type[] types = new Type[size];
@@ -218,8 +208,6 @@ public class TupleDesc implements Serializable {
      */
 
     public boolean equals(Object o) {
-        // some code goes here
-
         if (o == null || !(o instanceof TupleDesc)) {
             return false;
         }

@@ -40,8 +40,6 @@ public class Aggregate extends Operator {
      *            The aggregation operator to use
      */
     public Aggregate(OpIterator child, int afield, int gfield, Aggregator.Op aop) {
-	    // some code goes here
-
         this.child = child;
         this.afield = afield;
         this.gfield = gfield;
@@ -54,8 +52,6 @@ public class Aggregate extends Operator {
      *         {@link simpledb.Aggregator#NO_GROUPING}
      * */
     public int groupField() {
-	    // some code goes here
-
         if (this.gfield == Aggregator.NO_GROUPING) {
             return Aggregator.NO_GROUPING;
         }
@@ -69,8 +65,6 @@ public class Aggregate extends Operator {
      *         null;
      * */
     public String groupFieldName() {
-        // some code goes here
-
         if (this.gfield == Aggregator.NO_GROUPING) {
             return null;
         }
@@ -82,7 +76,6 @@ public class Aggregate extends Operator {
      * @return the aggregate field
      * */
     public int aggregateField() {
-        // some code goes here
         return this.afield;
     }
 
@@ -91,7 +84,6 @@ public class Aggregate extends Operator {
      *         tuples
      * */
     public String aggregateFieldName() {
-        // some code goes here
         return child.getTupleDesc().getFieldName(afield);
     }
 
@@ -99,7 +91,6 @@ public class Aggregate extends Operator {
      * @return return the aggregate operator
      * */
     public Aggregator.Op aggregateOp() {
-	    // some code goes here
 	    return this.aop;
     }
 
@@ -109,8 +100,6 @@ public class Aggregate extends Operator {
 
     public void open() throws NoSuchElementException, DbException,
 	    TransactionAbortedException {
-	    // some code goes here
-
         // opens the iterator
         super.open();
         child.open();
@@ -145,8 +134,6 @@ public class Aggregate extends Operator {
      * aggregate. Should return null if there are no more tuples.
      */
     protected Tuple fetchNext() throws TransactionAbortedException, DbException {
-        // some code goes here
-
         if (!results.hasNext()) {
             return null;
         }
@@ -155,7 +142,6 @@ public class Aggregate extends Operator {
     }
 
     public void rewind() throws DbException, TransactionAbortedException {
-	    // some code goes here
         this.child.rewind();
         this.results.rewind();
     }
@@ -172,7 +158,6 @@ public class Aggregate extends Operator {
      * iterator.
      */
     public TupleDesc getTupleDesc() {
-        // some code goes here
         Type aggrType = child.getTupleDesc().getFieldType(afield);
         String aggrName = nameOfAggregatorOp(aop) + "(" + child.getTupleDesc().getFieldName(afield) + ")";
 
@@ -186,7 +171,6 @@ public class Aggregate extends Operator {
     }
 
     public void close() {
-	    // some code goes here
         super.close();
         this.child.close();
         this.results.close();
@@ -194,14 +178,11 @@ public class Aggregate extends Operator {
 
     @Override
     public OpIterator[] getChildren() {
-        // some code goes here
         return new OpIterator[]{child};
     }
 
     @Override
     public void setChildren(OpIterator[] children) {
-	    // some code goes here
-
         if (children.length <= 0) {
             throw new IllegalArgumentException("Need at least one child!");
         }

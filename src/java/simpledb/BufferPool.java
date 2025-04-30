@@ -35,7 +35,6 @@ public class BufferPool {
      * @param numPages maximum number of pages in this buffer pool.
      */
     public BufferPool(int numPages) {
-        // some code goes here
         this.pages = new HashMap<PageId, Page>();
         this.maxNumPages = numPages;
     }
@@ -71,7 +70,6 @@ public class BufferPool {
      */
     public  Page getPage(TransactionId tid, PageId pid, Permissions perm)
         throws TransactionAbortedException, DbException {
-        // some code goes here
         // case 1: page is already in buffer pool
         if (pages.containsKey(pid)) {
             return pages.get(pid);
@@ -149,9 +147,6 @@ public class BufferPool {
      */
     public void insertTuple(TransactionId tid, int tableId, Tuple t)
         throws DbException, IOException, TransactionAbortedException {
-        // some code goes here
-        // not necessary for lab1
-
         HeapFile hf = (HeapFile) Database.getCatalog().getDatabaseFile(tableId);
 
         // get the list of pages that were modified
@@ -179,9 +174,6 @@ public class BufferPool {
      */
     public  void deleteTuple(TransactionId tid, Tuple t)
         throws DbException, IOException, TransactionAbortedException {
-        // some code goes here
-        // not necessary for lab1
-
         // get its table id and heap file
         int tableId = t.getRecordId().getPageId().getTableId();
 
@@ -204,8 +196,6 @@ public class BufferPool {
      *     break simpledb if running in NO STEAL mode.
      */
     public synchronized void flushAllPages() throws IOException {
-        // some code goes here
-        // not necessary for lab1
         for (PageId pid : pages.keySet()) {
             flushPage(pid);
         }
@@ -221,8 +211,6 @@ public class BufferPool {
         are removed from the cache so they can be reused safely
     */
     public synchronized void discardPage(PageId pid) {
-        // some code goes here
-        // not necessary for lab1
         pages.remove(pid);
     }
 
@@ -231,8 +219,6 @@ public class BufferPool {
      * @param pid an ID indicating the page to flush
      */
     private synchronized  void flushPage(PageId pid) throws IOException {
-        // some code goes here
-        // not necessary for lab1
         Page page = pages.get(pid);
         if (page == null) {
             return; // this means page is not in buffer pool
@@ -257,8 +243,6 @@ public class BufferPool {
      * Flushes the page to disk to ensure dirty pages are updated on disk.
      */
     private synchronized  void evictPage() throws DbException {
-        // some code goes here
-        // not necessary for lab1
         if (pages.isEmpty()) {
             throw new DbException("Buffer pool is empty, cannot evict");
         }

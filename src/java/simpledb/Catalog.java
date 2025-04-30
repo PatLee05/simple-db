@@ -26,7 +26,6 @@ public class Catalog {
     private final HashMap<Integer, String> idPKey; // tableID --> primary key field name
     private final HashMap<String, Integer> nameId; // name --> tableID
     public Catalog() {
-        // some code goes here
         idFile = new HashMap<>();
         idName = new HashMap<>();
         idPKey = new HashMap<>();
@@ -43,7 +42,6 @@ public class Catalog {
      * @param pkeyField the name of the primary key field
      */
     public void addTable(DbFile file, String name, String pkeyField) {
-        // some code goes here
         if (name == null) {
             throw new IllegalArgumentException("Name cannot be null.");
         }
@@ -86,7 +84,6 @@ public class Catalog {
      * @throws NoSuchElementException if the table doesn't exist
      */
     public int getTableId(String name) throws NoSuchElementException {
-        // some code goes here
         if (name == null || !nameId.containsKey(name)) {
             throw new NoSuchElementException("Table " + name + " does not exist");
         }
@@ -100,7 +97,6 @@ public class Catalog {
      * @throws NoSuchElementException if the table doesn't exist
      */
     public TupleDesc getTupleDesc(int tableid) throws NoSuchElementException {
-        // some code goes here
         DbFile file = getDatabaseFile(tableid);  // throws NoSuchElementException if table doesn't exist
         return file.getTupleDesc();
     }
@@ -112,7 +108,6 @@ public class Catalog {
      *     function passed to addTable
      */
     public DbFile getDatabaseFile(int tableid) throws NoSuchElementException {
-        // some code goes here
         if (!idFile.containsKey(tableid)) {
             throw new NoSuchElementException("Table with id " + tableid + " does not exist");
         }
@@ -120,7 +115,6 @@ public class Catalog {
     }
 
     public String getPrimaryKey(int tableid) {
-        // some code goes here
         if (!idPKey.containsKey(tableid)) {
             throw new NoSuchElementException("Table with id " + tableid + " does not exist");
         }
@@ -128,12 +122,10 @@ public class Catalog {
     }
 
     public Iterator<Integer> tableIdIterator() {
-        // some code goes here
         return idFile.keySet().iterator();
     }
 
     public String getTableName(int id) {
-        // some code goes here
         if (!idName.containsKey(id)) {
             throw new NoSuchElementException("Table with id " + id + " does not exist");
         }
@@ -142,7 +134,6 @@ public class Catalog {
     
     /** Delete all tables from the catalog */
     public void clear() {
-        // some code goes here
         idFile.clear();
         idName.clear();
         idPKey.clear();

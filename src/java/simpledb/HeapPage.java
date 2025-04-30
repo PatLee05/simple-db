@@ -68,7 +68,6 @@ public class HeapPage implements Page {
         @return the number of tuples on this page
     */
     private int getNumTuples() {
-        // some code goes here
         // formula = floor((BufferPool.PAGE_SIZE * 8) / (_tuple size_ * 8 + 1))
 
         int bufsize = BufferPool.getPageSize();
@@ -82,7 +81,6 @@ public class HeapPage implements Page {
      * @return the number of bytes in the header of a page in a HeapFile with each tuple occupying tupleSize bytes
      */
     private int getHeaderSize() {
-        // some code goes here
         // formula = ceiling(tupsPerPage/8)
 
         // make getNumTuples() a double to get an accurate division
@@ -118,7 +116,6 @@ public class HeapPage implements Page {
      * @return the PageId associated with this page.
      */
     public HeapPageId getId() {
-        // some code goes here
         return pid;
     }
 
@@ -250,9 +247,6 @@ public class HeapPage implements Page {
      * @param t The tuple to delete
      */
     public void deleteTuple(Tuple t) throws DbException {
-        // some code goes here
-        // not necessary for lab1
-
         RecordId rid = t.getRecordId();
 
         // checks if the rid is valid
@@ -282,9 +276,6 @@ public class HeapPage implements Page {
      * @param t The tuple to add.
      */
     public void insertTuple(Tuple t) throws DbException {
-        // some code goes here
-        // not necessary for lab1
-
         // checks if there are available spots
         if (getNumEmptySlots() <= 0) {
             throw new DbException("Page is full!");
@@ -333,9 +324,6 @@ public class HeapPage implements Page {
      * that did the dirtying
      */
     public void markDirty(boolean dirty, TransactionId tid) {
-        // some code goes here
-	    // not necessary for lab1
-
         if (dirty) {
             this.dirtyTid = tid;
         } else {
@@ -347,8 +335,6 @@ public class HeapPage implements Page {
      * Returns the tid of the transaction that last dirtied this page, or null if the page is not dirty
      */
     public TransactionId isDirty() {
-        // some code goes here
-	    // Not necessary for lab1
         return this.dirtyTid;
     }
 
@@ -356,8 +342,6 @@ public class HeapPage implements Page {
      * Returns the number of empty slots on this page.
      */
     public int getNumEmptySlots() {
-        // some code goes here
-
         int count = 0;
 
         // checks individually if slot is used
@@ -374,8 +358,6 @@ public class HeapPage implements Page {
      * Returns true if associated slot on this page is filled.
      */
     public boolean isSlotUsed(int i) {
-        // some code goes here
-
         // checks if index is valid
         if (i < 0 || i >= header.length * 8) {
             return false;
@@ -400,9 +382,6 @@ public class HeapPage implements Page {
      * Abstraction to fill or clear a slot on this page.
      */
     private void markSlotUsed(int i, boolean value) {
-        // some code goes here
-        // not necessary for lab1
-
         int byteIdx = i / 8;
         int bitIdx = i % 8;
 
@@ -422,8 +401,6 @@ public class HeapPage implements Page {
      * (note that this iterator shouldn't return tuples in empty slots!)
      */
     public Iterator<Tuple> iterator() {
-        // some code goes here
-
         // use an arraylist because it has a built-in iterator
         ArrayList<Tuple> arr = new ArrayList<>();
 

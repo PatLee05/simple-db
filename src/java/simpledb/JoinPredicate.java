@@ -28,7 +28,6 @@ public class JoinPredicate implements Serializable {
      * @see Predicate
      */
     public JoinPredicate(int field1, Predicate.Op op, int field2) {
-        // some code goes here
         this.field1 = field1;
         this.op = op;
         this.field2 = field2;
@@ -41,25 +40,21 @@ public class JoinPredicate implements Serializable {
      * @return true if the tuples satisfy the predicate.
      */
     public boolean filter(Tuple t1, Tuple t2) {
-        // some code goes here
         return t1.getField(field1).compare(op, t2.getField(field2));
     }
     
     public int getField1()
     {
-        // some code goes here
         return field1;
     }
     
     public int getField2()
     {
-        // some code goes here
         return field2;
     }
     
     public Predicate.Op getOperator()
     {
-        // some code goes here
         return op;
     }
 }

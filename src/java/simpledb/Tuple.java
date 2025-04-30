@@ -25,7 +25,6 @@ public class Tuple implements Serializable {
      *            instance with at least one field.
      */
     public Tuple(TupleDesc td) {
-        // some code goes here
         if (td == null || td.numFields() < 1) {
             throw new IllegalArgumentException("TupleDesc must have at least one field!\n");
         }
@@ -43,7 +42,6 @@ public class Tuple implements Serializable {
      * @return The TupleDesc representing the schema of this tuple.
      */
     public TupleDesc getTupleDesc() {
-        // some code goes here
         return this.desc;
     }
 
@@ -52,7 +50,6 @@ public class Tuple implements Serializable {
      *         be null.
      */
     public RecordId getRecordId() {
-        // some code goes here
         return this.recordId;
     }
 
@@ -63,7 +60,6 @@ public class Tuple implements Serializable {
      *            the new RecordId for this tuple.
      */
     public void setRecordId(RecordId rid) {
-        // some code goes here
         this.recordId = rid;
     }
 
@@ -76,7 +72,6 @@ public class Tuple implements Serializable {
      *            new value for the field.
      */
     public void setField(int i, Field f) {
-        // some code goes here
 
         if (i < 0 || i >= fields.size()) {
             throw new IndexOutOfBoundsException(i + " " + fields.size() + " Invalid index!");
@@ -92,7 +87,6 @@ public class Tuple implements Serializable {
      *            field index to return. Must be a valid index.
      */
     public Field getField(int i) {
-        // some code goes here
 
         if (i < 0 || i >= fields.size()) {
             throw new IndexOutOfBoundsException("Invalid index!");
@@ -110,8 +104,6 @@ public class Tuple implements Serializable {
      * where \t is any whitespace (except a newline)
      */
     public String toString() {
-        // some code goes here
-        // throw new UnsupportedOperationException("Implement this");
 
         StringBuilder sb = new StringBuilder();
 
@@ -132,7 +124,6 @@ public class Tuple implements Serializable {
      * */
     public Iterator<Field> fields()
     {
-        // some code goes here
         return fields.iterator();
     }
 
@@ -141,7 +132,6 @@ public class Tuple implements Serializable {
      * */
     public void resetTupleDesc(TupleDesc td)
     {
-        // some code goes here
         this.desc = td;
     }
 }

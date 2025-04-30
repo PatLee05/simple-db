@@ -25,7 +25,6 @@ public class Join extends Operator {
      *            Iterator for the right(inner) relation to join
      */
     public Join(JoinPredicate p, OpIterator child1, OpIterator child2) {
-        // some code goes here
         this.p = p;
         this.child1 = child1;
         this.child2 = child2;
@@ -33,7 +32,6 @@ public class Join extends Operator {
     }
 
     public JoinPredicate getJoinPredicate() {
-        // some code goes here
         return p;
     }
 
@@ -43,7 +41,6 @@ public class Join extends Operator {
      *       alias or table name.
      * */
     public String getJoinField1Name() {
-        // some code goes here
         return child1.getTupleDesc().getFieldName(p.getField1());
     }
 
@@ -53,7 +50,6 @@ public class Join extends Operator {
      *       alias or table name.
      * */
     public String getJoinField2Name() {
-        // some code goes here
         return child2.getTupleDesc().getFieldName(p.getField2());
     }
 
@@ -62,13 +58,11 @@ public class Join extends Operator {
      *      implementation logic.
      */
     public TupleDesc getTupleDesc() {
-        // some code goes here
         return TupleDesc.merge(child1.getTupleDesc(), child2.getTupleDesc());
     }
 
     public void open() throws DbException, NoSuchElementException,
             TransactionAbortedException {
-        // some code goes here
         super.open();
         child1.open();
         child2.open();
@@ -76,7 +70,6 @@ public class Join extends Operator {
     }
 
     public void close() {
-        // some code goes here
         super.close();
         child1.close();
         child2.close();
@@ -84,7 +77,6 @@ public class Join extends Operator {
     }
 
     public void rewind() throws DbException, TransactionAbortedException {
-        // some code goes here
         child1.rewind();
         child2.rewind();
         current = null;
@@ -109,7 +101,6 @@ public class Join extends Operator {
      * @see JoinPredicate#filter
      */
     protected Tuple fetchNext() throws TransactionAbortedException, DbException {
-        // some code goes here
         while (child1.hasNext() || current != null) {
             if (current == null) {
                 current = child1.next();
@@ -138,13 +129,11 @@ public class Join extends Operator {
 
     @Override
     public OpIterator[] getChildren() {
-        // some code goes here
         return new OpIterator[]{child1, child2};
     }
 
     @Override
     public void setChildren(OpIterator[] children) {
-        // some code goes here
         if (children.length >= 2) {
             child1 = children[0];
             child2 = children[1];
