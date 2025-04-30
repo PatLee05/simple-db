@@ -1,0 +1,15 @@
+Feedback for: patlee08
+--------------------------------------------------------------
+Total Score (%): 100
+Unit Test Score (out of 15): 32
+System Test Score (out of 6): 4
+Code Score (out of 10): 10
+Writeup Score (out of 10): 10
+--------------------------------------------------------------
+Code Feedback (10/10):
+(-0) For the sake of future labs, I’d suggest using ConcurrentHashMaps instead of HashMaps, especially in BufferPool.
+
+(-0) Lack of comments/did not clean up comments - warning for labs 1 and 2, deduction for labs 3 and 4
+
+Writeup Feedback (10/10):
+(-0) Great job. You explained almost all components of the lab very clearly, and included the deisgn decisions you made. In the following labs, please make sure the write up includes all components you implemented! You did not discuss the HeapPageId, or RecordId.
