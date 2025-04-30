@@ -4,7 +4,7 @@ import java.util.*;
 import java.io.*;
 
 /**
- * Each instance of HeapPage stores data for one page of HeapFiles and 
+ * Each instance of HeapPage stores data for one page of HeapFiles and
  * implements the Page interface that is used by BufferPool.
  *
  * @see HeapFile
@@ -18,6 +18,8 @@ public class HeapPage implements Page {
     final byte header[];
     final Tuple tuples[];
     final int numSlots;
+
+    private TransactionId dirtyTid;
 
     byte[] oldData;
     private final Byte oldDataLock=new Byte((byte)0);
@@ -48,7 +50,7 @@ public class HeapPage implements Page {
         header = new byte[getHeaderSize()];
         for (int i=0; i<header.length; i++)
             header[i] = dis.readByte();
-        
+
         tuples = new Tuple[numSlots];
         try{
             // allocate and read the actual records of this page
@@ -65,7 +67,7 @@ public class HeapPage implements Page {
     /** Retrieve the number of tuples on this page.
         @return the number of tuples on this page
     */
-    private int getNumTuples() {        
+    private int getNumTuples() {
         // some code goes here
         // formula = floor((BufferPool.PAGE_SIZE * 8) / (_tuple size_ * 8 + 1))
 
@@ -86,7 +88,7 @@ public class HeapPage implements Page {
         // make getNumTuples() a double to get an accurate division
        return (int) Math.ceil((double) this.getNumTuples() / 8);
     }
-    
+
     /** Return a view of this page before it was modified
         -- used by recovery */
     public HeapPage getBeforeImage(){
@@ -104,7 +106,7 @@ public class HeapPage implements Page {
         }
         return null;
     }
-    
+
     public void setBeforeImage() {
         synchronized(oldDataLock)
         {
@@ -201,7 +203,7 @@ public class HeapPage implements Page {
                 Field f = tuples[i].getField(j);
                 try {
                     f.serialize(dos);
-                
+
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
@@ -250,6 +252,26 @@ public class HeapPage implements Page {
     public void deleteTuple(Tuple t) throws DbException {
         // some code goes here
         // not necessary for lab1
+
+        RecordId rid = t.getRecordId();
+
+        // checks if the rid is valid
+        if (rid == null) {
+            throw new DbException("RecordId is not valid!");
+        }
+
+        int tupnum = rid.getTupleNumber();
+
+        // checks if the page number matches and if the slot on this page is empty
+        if (!this.pid.equals(rid.getPageId()) || !isSlotUsed(tupnum)) {
+            throw new DbException("Tuple is not in this page!");
+        }
+
+        // mark slot as empty for header bit
+        markSlotUsed(tupnum, false);
+
+        // delete the tuple
+        tuples[tupnum] = null;
     }
 
     /**
@@ -262,6 +284,48 @@ public class HeapPage implements Page {
     public void insertTuple(Tuple t) throws DbException {
         // some code goes here
         // not necessary for lab1
+
+        // checks if there are available spots
+        if (getNumEmptySlots() <= 0) {
+            throw new DbException("Page is full!");
+        }
+
+        // checks if TupleDesc matches
+        if (!this.td.equals(t.getTupleDesc())) {
+            throw new DbException("The tuple descriptions don't match!");
+        }
+
+        boolean inserted = false;
+        int slotNum = -1;
+
+        // iterates through the header until it finds an empty slot
+        for (int i = 0; i < header.length; i++) {
+            // checks per byte
+            // iterates through the byte if it is not full
+            if (header[i] != (byte) 0xFF) {
+                for (int j = 0; j < 8; j++) {
+                    int temp = (i * 8) + j;
+
+                    if (!isSlotUsed(temp)) {
+                        inserted = true;
+                        slotNum = temp;
+                        break;
+                    }
+                }
+            }
+
+            if (inserted) {
+                break;
+            }
+        }
+
+        // mark slot as filled for header bit
+        markSlotUsed(slotNum, true);
+
+        // delete the tuple
+        tuples[slotNum] = t;
+        t.setRecordId(new RecordId(this.pid, slotNum));
+
     }
 
     /**
@@ -270,7 +334,13 @@ public class HeapPage implements Page {
      */
     public void markDirty(boolean dirty, TransactionId tid) {
         // some code goes here
-	// not necessary for lab1
+	    // not necessary for lab1
+
+        if (dirty) {
+            this.dirtyTid = tid;
+        } else {
+            this.dirtyTid = null;
+        }
     }
 
     /**
@@ -278,8 +348,8 @@ public class HeapPage implements Page {
      */
     public TransactionId isDirty() {
         // some code goes here
-	// Not necessary for lab1
-        return null;      
+	    // Not necessary for lab1
+        return this.dirtyTid;
     }
 
     /**
@@ -307,8 +377,8 @@ public class HeapPage implements Page {
         // some code goes here
 
         // checks if index is valid
-        if (i < 0 || i >= this.numSlots) {
-            throw new IllegalArgumentException("Invalid index!");
+        if (i < 0 || i >= header.length * 8) {
+            return false;
         }
 
         int byteIdx = i / 8;
@@ -332,6 +402,19 @@ public class HeapPage implements Page {
     private void markSlotUsed(int i, boolean value) {
         // some code goes here
         // not necessary for lab1
+
+        int byteIdx = i / 8;
+        int bitIdx = i % 8;
+
+        // if empty and true, insert
+        if (!isSlotUsed(i) && value) {
+            header[byteIdx] |= (1 << bitIdx);
+        }
+
+        // if filled and false, delete
+        if (isSlotUsed(i) && !value) {
+            header[byteIdx] &= ~(1 << bitIdx);
+        }
     }
 
     /**

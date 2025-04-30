@@ -115,7 +115,6 @@ public class Aggregate extends Operator {
         super.open();
         child.open();
 
-//        Type gType = child.getTupleDesc().getFieldType(gfield);
         Type gType = (gfield == Aggregator.NO_GROUPING) ? null : child.getTupleDesc().getFieldType(gfield);
         Type aType = child.getTupleDesc().getFieldType(afield);
         Aggregator aggr;
