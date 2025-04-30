@@ -92,6 +92,18 @@ public class HeapFile implements DbFile {
     public void writePage(Page page) throws IOException {
         // some code goes here
         // not necessary for lab1
+
+        int offset = page.getId().getPageNumber() * BufferPool.getPageSize();
+
+        byte[] content = page.getPageData();
+
+        // use RandomAccessFile to write to disk
+        try (RandomAccessFile file = new RandomAccessFile(this.f, "rw")) {
+            file.seek(offset);
+            file.write(content);
+        } catch (IOException e) {
+            throw new IOException("Write failed!");
+        }
     }
 
     /**
@@ -108,16 +120,65 @@ public class HeapFile implements DbFile {
     public ArrayList<Page> insertTuple(TransactionId tid, Tuple t)
             throws DbException, IOException, TransactionAbortedException {
         // some code goes here
-        return null;
         // not necessary for lab1
+
+        ArrayList<Page> list = new ArrayList<>();
+
+        // iterate over the pages until we find an empty slot
+        for (int i = 0; i < this.numPages(); i++) {
+            HeapPageId hpId = new HeapPageId(this.getId(), i);
+            HeapPage hp = (HeapPage) Database.getBufferPool().getPage(tid, hpId, Permissions.READ_WRITE);
+
+            // checks if the page has an empty slot
+            // if there is, insert tuple and return the page
+            if (hp.getNumEmptySlots() > 0) {
+                hp.insertTuple(t);
+                list.add(hp);
+                return list;
+            }
+        }
+
+        // if there is no empty slots, create a new page
+        HeapPageId hpId = new HeapPageId(this.getId(), this.numPages());
+        HeapPage hp = new HeapPage(hpId, HeapPage.createEmptyPageData());
+
+        // insert tuple in new page
+        hp.insertTuple(t);
+        list.add(hp);
+
+        // adds the new page into the heap file
+        try (FileOutputStream fos = new FileOutputStream(f, true)) {
+            fos.write(hp.getPageData());
+        }
+
+        return list;
     }
 
     // see DbFile.java for javadocs
     public ArrayList<Page> deleteTuple(TransactionId tid, Tuple t) throws DbException,
             TransactionAbortedException {
         // some code goes here
-        return null;
         // not necessary for lab1
+
+        // get the page where the tuple is stored
+        RecordId rid = t.getRecordId();
+
+        // check if rid is valid
+        if (rid == null) {
+            throw new DbException("RecordId is null!");
+        }
+
+        PageId pid = rid.getPageId();
+
+        HeapPage hp = (HeapPage) Database.getBufferPool().getPage(tid, pid, Permissions.READ_WRITE);
+
+        hp.deleteTuple(t);
+
+        // return the arraylist of the modified page
+        ArrayList<Page> list = new ArrayList<>();
+        list.add(hp);
+
+        return list;
     }
 
     // see DbFile.java for javadocs

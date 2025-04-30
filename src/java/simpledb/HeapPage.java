@@ -257,7 +257,7 @@ public class HeapPage implements Page {
 
         // checks if the rid is valid
         if (rid == null) {
-            throw new DbException("RecordId is not valid!");
+            throw new DbException("RecordId is null!");
         }
 
         int tupnum = rid.getTupleNumber();
