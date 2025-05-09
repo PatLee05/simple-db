@@ -28,6 +28,7 @@ public class BufferPool {
 
     private HashMap<PageId, Page> pages;
     private int maxNumPages;
+    private final LockManager lm;
 
     /**
      * Creates a BufferPool that caches up to numPages pages.
@@ -37,6 +38,7 @@ public class BufferPool {
     public BufferPool(int numPages) {
         this.pages = new HashMap<PageId, Page>();
         this.maxNumPages = numPages;
+        this.lm = new LockManager();
     }
     
     public static int getPageSize() {
@@ -51,6 +53,11 @@ public class BufferPool {
     // THIS FUNCTION SHOULD ONLY BE USED FOR TESTING!!
     public static void resetPageSize() {
     	BufferPool.pageSize = DEFAULT_PAGE_SIZE;
+    }
+
+    public void resetBufferPool() {
+        pages.clear();
+        lm.reset();
     }
 
     /**
@@ -70,6 +77,8 @@ public class BufferPool {
      */
     public  Page getPage(TransactionId tid, PageId pid, Permissions perm)
         throws TransactionAbortedException, DbException {
+        lm.acquireLock(tid, pid, perm);
+
         // case 1: page is already in buffer pool
         if (pages.containsKey(pid)) {
             return pages.get(pid);
@@ -98,6 +107,7 @@ public class BufferPool {
     public  void releasePage(TransactionId tid, PageId pid) {
         // some code goes here
         // not necessary for lab1|lab2
+        lm.releaseLock(tid, pid);
     }
 
     /**
@@ -114,7 +124,7 @@ public class BufferPool {
     public boolean holdsLock(TransactionId tid, PageId p) {
         // some code goes here
         // not necessary for lab1|lab2
-        return false;
+        return lm.holdsLock(tid, p);
     }
 
     /**
