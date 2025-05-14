@@ -105,8 +105,6 @@ public class BufferPool {
      * @param pid the ID of the page to unlock
      */
     public  void releasePage(TransactionId tid, PageId pid) {
-        // some code goes here
-        // not necessary for lab1|lab2
         lm.releaseLock(tid, pid);
     }
 
@@ -116,14 +114,11 @@ public class BufferPool {
      * @param tid the ID of the transaction requesting the unlock
      */
     public void transactionComplete(TransactionId tid) throws IOException {
-        // some code goes here
-        // not necessary for lab1|lab2
+        transactionComplete(tid, true);
     }
 
     /** Return true if the specified transaction has a lock on the specified page */
     public boolean holdsLock(TransactionId tid, PageId p) {
-        // some code goes here
-        // not necessary for lab1|lab2
         return lm.holdsLock(tid, p);
     }
 
@@ -136,8 +131,33 @@ public class BufferPool {
      */
     public void transactionComplete(TransactionId tid, boolean commit)
         throws IOException {
-        // some code goes here
-        // not necessary for lab1|lab2
+
+        // avoids concurrent modifications
+        synchronized (this) {
+
+            // get all the PageIDs currently in the buffer pool
+            Set<PageId> keys = pages.keySet();
+
+            for (PageId pid : keys) {
+                Page p = pages.get(pid);
+
+                if (commit && holdsLock(tid, pid)) {
+                    p.setBeforeImage();
+                }
+
+                TransactionId dirtyTid = p.isDirty();
+
+                if (dirtyTid != null && dirtyTid.equals(tid)) {
+                    if (commit) {
+                        flushPage(pid);
+                    } else {
+                        discardPage(pid);
+                    }
+                }
+            }
+
+            lm.releaseAllLocks(tid);
+        }
     }
 
     /**
@@ -257,20 +277,27 @@ public class BufferPool {
             throw new DbException("Buffer pool is empty, cannot evict");
         }
 
-        // select a random page
-        Random r = new Random();
-        PageId[] pageIds = pages.keySet().toArray(new PageId[0]);
-        PageId pid = pageIds[r.nextInt(pageIds.length)];
+        PageId evict = null;
 
-        // flush the page if it is dirty
-        try {
-            flushPage(pid);
-        } catch (IOException e) {
-            throw new DbException("Failed to flush page during eviction: " + e.getMessage());
+        // iterate through the pages to find a clean page
+        // the clean page will be evicted
+        Set<PageId> keys = pages.keySet();
+        for (PageId pid : keys) {
+            Page p = pages.get(pid);
+
+            // checks if page is dirty and not null
+            if (p != null && p.isDirty() == null) {
+                evict = pid;
+                break;
+            }
         }
 
-        // remove it from buffer pool
-        pages.remove(pid);
+        // if there are no clean pages, don't evict
+        if (evict == null) {
+            throw new DbException("NO STEAL");
+        }
+
+        pages.remove(evict);
     }
 
 }
