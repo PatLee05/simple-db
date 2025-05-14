@@ -1,0 +1,15 @@
+Feedback for: patlee08
+--------------------------------------------------------------
+Total Score (%): 100.0
+Unit Test Score (out of 15): 38
+System Test Score (out of 6): 24
+Code Score (out of 10): 10.0
+Writeup Score (out of 10): 10.0
+--------------------------------------------------------------
+Code Feedback (10/10):
+(-0) Join.java — fetchNext(): Inside of the tuple1 while loop, in the `if current == null` block, should also check if child1.hasNext() before setting child1.next()
+
+Great job. Thank you for leaving comments!
+
+Writeup Feedback (10/10):
+Great job! You gave a high level overview, explained all components of the lab very clearly, included the deisgn decisions you made, and discussed unit tests. Keep up the good work!
