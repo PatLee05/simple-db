@@ -44,9 +44,14 @@ public class LockManager {
         } else {
             requestedType = LockType.EXCLUSIVE;
         }
+        long start = System.currentTimeMillis();
         while (!canGrant(tid, pid, requestedType)) {
             try {
-                wait(); // block until notified
+                long elapsed = System.currentTimeMillis() - start;
+                if (elapsed >= 1000) { // lock timeout time = 1000
+                    throw new TransactionAbortedException();
+                }
+                wait(100); // wait for remaining time
             } catch (InterruptedException e) {
                 throw new TransactionAbortedException();
             }
