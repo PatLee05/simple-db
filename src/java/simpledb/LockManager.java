@@ -29,9 +29,12 @@ public class LockManager {
     private final ConcurrentHashMap<PageId, List<Lock>> pageLocks; // PageID --> list of locks held on page
     private final ConcurrentHashMap<TransactionId, Set<PageId>> transactionLocks; // tid --> set of page ids it has locked
 
+    private final ConcurrentHashMap<TransactionId, Set<TransactionId>> wait; // tid -> set of tids it waits for
+
     public LockManager() {
         pageLocks = new ConcurrentHashMap<>();
         transactionLocks = new ConcurrentHashMap<>();
+        wait = new ConcurrentHashMap<>();
     }
 
     // acquire shared or exclusive lock and block if necessary using wait
@@ -44,18 +47,33 @@ public class LockManager {
         } else {
             requestedType = LockType.EXCLUSIVE;
         }
-        long start = System.currentTimeMillis();
+        wait.putIfAbsent(tid, new HashSet<>()); // initializing graph entry
         while (!canGrant(tid, pid, requestedType)) {
-            try {
-                long elapsed = System.currentTimeMillis() - start;
-                if (elapsed >= 1000) { // lock timeout time = 1000
-                    throw new TransactionAbortedException();
+            // add the dependencies to wait graph
+            List<Lock> locks = pageLocks.get(pid);
+            if (locks != null) {
+                Set<TransactionId> waitingFor = wait.get(tid);
+                for (Lock lock : locks) {
+                    if (!lock.tid.equals(tid)) {
+                        waitingFor.add(lock.tid);
+                    }
                 }
-                wait(100); // wait for remaining time
+            }
+
+            // check deadlock
+            if (detectDeadlock(tid)) {
+                wait.get(tid).clear();
+                throw new TransactionAbortedException();
+            }
+
+            try {
+                wait(100); // wait before retrying
             } catch (InterruptedException e) {
+                wait.get(tid).clear();
                 throw new TransactionAbortedException();
             }
         }
+        wait.get(tid).clear(); // lock is granted so clear wait-for dependencies
 
         // not present --> create lock list for the page
         pageLocks.putIfAbsent(pid, new ArrayList<>());
@@ -70,11 +88,10 @@ public class LockManager {
                 if (lock.type == requestedType) {
                     return; // already holds the required lock
                 } else if (lock.type == LockType.SHARED) {
-                    // try to upgrade lock
-                    if (locks.size() == 1) { //ONLY this transaction holds the lock
-                        lock.type = LockType.EXCLUSIVE;
-                        return;
-                    }
+                    // upgrade lock
+                    lock.type = LockType.EXCLUSIVE;
+                    return;
+
                 }
             }
         }
@@ -108,6 +125,33 @@ public class LockManager {
             Lock lock = locks.get(0);
             return lock.tid.equals(tid); // only this transaction holds a lock
         }
+    }
+
+    // helper method to detect if there is a deadlock involving tid by
+    // checking for cycles in the wait-for graph
+    private boolean detectDeadlock(TransactionId tid) {
+        Set<TransactionId> visited = new HashSet<>();
+        Set<TransactionId> stack = new HashSet<>();
+        return hasCycle(tid, visited, stack);
+    }
+
+    // helper method: DFS to detect cycles in the graph
+    private boolean hasCycle(TransactionId tid, Set<TransactionId> visited, Set<TransactionId> stack) {
+        if (!visited.contains(tid)) {
+            visited.add(tid);
+            stack.add(tid);
+
+            Set<TransactionId> neighbors = wait.getOrDefault(tid, new HashSet<>());
+            for (TransactionId neighbor : neighbors) {
+                if (!visited.contains(neighbor) && hasCycle(neighbor, visited, stack)) {
+                    return true;
+                } else if (stack.contains(neighbor)) {
+                    return true; // cycle detected
+                }
+            }
+        }
+        stack.remove(tid);
+        return false;
     }
     
     // releases the specified lock and cleans up empty entries
@@ -145,6 +189,7 @@ public class LockManager {
                 }
             }
         }
+        wait.remove(tid); // clean up the graph
         notifyAll();
     }
 
@@ -166,5 +211,6 @@ public class LockManager {
     public synchronized void reset() {
         pageLocks.clear();
         transactionLocks.clear();
+        wait.clear();
     }
 }
