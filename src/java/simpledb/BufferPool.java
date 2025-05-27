@@ -256,8 +256,18 @@ public class BufferPool {
         // check if this page is dirty
         if (page.isDirty() != null) {
             DbFile dbFile = Database.getCatalog().getDatabaseFile(pid.getTableId());
-            dbFile.writePage(page); // (i) write to disk
-            page.markDirty(false, null); // (ii) mark as not dirty
+
+            // append an update record to the log, with
+            // a before-image and after-image.
+            try {
+                Database.getLogFile().logWrite(page.isDirty(), page.getBeforeImage(), page);
+                Database.getLogFile().force();
+
+                dbFile.writePage(page); // (i) write to disk
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            page.markDirty(false, page.isDirty()); // (ii) mark as not dirty
         }
     }
 

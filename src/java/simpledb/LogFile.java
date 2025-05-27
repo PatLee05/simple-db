@@ -466,7 +466,67 @@ public class LogFile {
         synchronized (Database.getBufferPool()) {
             synchronized(this) {
                 preAppend();
-                // some code goes here
+
+                // get the start of this transaction
+                // if start is null, there are no records found for this transaction
+                // which means nothing to rollback
+                long tidValue = tid.getId();
+                Long start = tidToFirstLogRecord.get(tidValue);
+                if (start == null) {
+                    throw new NoSuchElementException("Transaction ID not found!");
+                }
+
+                raf.seek(start);
+
+                // iterate through the logs
+                while (true) {
+                    try {
+                        int type = raf.readInt();
+                        long rid = raf.readLong();
+
+                        // if the record belongs to another transaction, skip
+                        if (rid != tidValue) {
+                            if (type == UPDATE_RECORD) {
+                                readPageData(raf);
+                                readPageData(raf);
+                            } else if (type == CHECKPOINT_RECORD) {
+                                int count = raf.readInt();
+
+                                for (int i = 0; i < count; i++) {
+                                    raf.readLong();
+                                    raf.readLong();
+                                }
+                            }
+
+                            raf.readLong();
+                            continue;
+                        }
+
+                        // if the record belongs to this transaction, handle according to type
+                        if (type == UPDATE_RECORD) {
+                            Page beforeImg = readPageData(raf);
+
+                            // ignore after-image
+                            readPageData(raf);
+
+                            // write the before-image onto disk to reverse the changes
+                            Database.getCatalog().getDatabaseFile(beforeImg.getId().getTableId()).writePage(beforeImg);
+                            Database.getBufferPool().discardPage(beforeImg.getId());
+                        } else if (type == CHECKPOINT_RECORD) {
+                            int count = raf.readInt();
+
+                            for (int i = 0; i < count; i++) {
+                                raf.readLong();
+                                raf.readLong();
+                            }
+                        } else assert type == BEGIN_RECORD || type == COMMIT_RECORD || type == ABORT_RECORD;
+
+                        raf.readLong();
+                    } catch (EOFException e) {
+                        break;
+                    }
+                }
+
             }
         }
     }
