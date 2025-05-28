@@ -554,6 +554,58 @@ public class LogFile {
             synchronized (this) {
                 recoveryUndecided = false;
                 // some code goes here
+                // 1. read the last checkpoint
+                raf.seek(0);
+                long checkpointOffset = raf.readLong();
+                long startOffset = (checkpointOffset == NO_CHECKPOINT_ID) ? LONG_SIZE : checkpointOffset;
+
+                // 2. build set of loser transactions and redo committed updates
+                HashSet<Long> loserTIDs = new HashSet<>();
+                raf.seek(startOffset);
+                while (true) {
+                    try {
+                        int type = raf.readInt();
+                        long tid = raf.readLong();
+
+                        if (type == BEGIN_RECORD) {
+                            loserTIDs.add(tid);
+                            tidToFirstLogRecord.put(tid, raf.readLong());
+                        } else if (type == COMMIT_RECORD || type == ABORT_RECORD) {
+                            loserTIDs.remove(tid);
+                            raf.readLong(); // skip the offset
+                        } else if (type == UPDATE_RECORD) {
+                            Page before = readPageData(raf);
+                            Page after = readPageData(raf);
+                            if (!loserTIDs.contains(tid)) {
+                                // redo the updates for committed transactions
+                                Database.getCatalog().getDatabaseFile(after.getId().getTableId()).writePage(after);
+                                Database.getBufferPool().discardPage(after.getId());
+                            }
+                            raf.readLong(); // skip offset
+                        } else if (type == CHECKPOINT_RECORD) {
+                            int num = raf.readInt();
+                            for (int i = 0; i < num; i++) {
+                                long id = raf.readLong(); // read tid from checkpoint record
+                                long offset = raf.readLong(); // transaction id in a checkpoint
+                                loserTIDs.add(id);
+                                tidToFirstLogRecord.put(id, offset);
+                            }
+                            raf.readLong(); // skip offset
+                        }
+                    } catch (EOFException e) {
+                        break;
+                    }
+                }
+
+                // 3. u ndo updates of loser transactions
+                for (Long tid : loserTIDs) {
+                    rollback(new TransactionId() {
+                        @Override
+                        public long getId() {
+                            return tid;
+                        }
+                    });
+                }
             }
          }
     }
