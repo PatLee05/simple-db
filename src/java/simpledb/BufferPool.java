@@ -141,18 +141,20 @@ public class BufferPool {
             for (PageId pid : keys) {
                 Page p = pages.get(pid);
 
-                if (commit && holdsLock(tid, pid)) {
-                    p.setBeforeImage();
-                }
+                TransactionId dirtier = p.isDirty();
 
-                TransactionId dirtyTid = p.isDirty();
-
-                if (dirtyTid != null && dirtyTid.equals(tid)) {
+                if (dirtier != null && dirtier.equals(tid)) {
                     if (commit) {
-                        flushPage(pid);
+                        Database.getLogFile().logWrite(tid, p.getBeforeImage(), p);
+                        Database.getLogFile().force();
+                        p.setBeforeImage();
                     } else {
                         discardPage(pid);
                     }
+                }
+
+                if (commit && holdsLock(tid, pid)) {
+                    p.setBeforeImage();
                 }
             }
 
@@ -253,22 +255,18 @@ public class BufferPool {
         if (page == null) {
             return; // this means page is not in buffer pool
         }
-        // check if this page is dirty
-        if (page.isDirty() != null) {
-            DbFile dbFile = Database.getCatalog().getDatabaseFile(pid.getTableId());
 
+        TransactionId dirtier = page.isDirty();
+
+        // check if this page is dirty
+        if (dirtier != null) {
             // append an update record to the log, with
             // a before-image and after-image.
-            try {
-                Database.getLogFile().logWrite(page.isDirty(), page.getBeforeImage(), page);
-                Database.getLogFile().force();
-
-                dbFile.writePage(page); // (i) write to disk
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-            page.markDirty(false, page.isDirty()); // (ii) mark as not dirty
+            Database.getLogFile().logWrite(dirtier, page.getBeforeImage(), page);
+            Database.getLogFile().force();
         }
+        Database.getCatalog().getDatabaseFile(pid.getTableId()).writePage(page); // (i) write to disk
+        page.markDirty(false, null); // (ii) mark as not dirty
     }
 
     /** Write all pages of the specified transaction to disk.
@@ -300,14 +298,20 @@ public class BufferPool {
                 evict = pid;
                 break;
             }
+
+            try {
+                if (p.isDirty() != null) {
+                    flushPage(pid);
+                }
+
+                pages.remove(pid);
+                return;
+            } catch (IOException e) {
+                throw new DbException("Error flushing page!");
+            }
         }
 
-        // if there are no clean pages, don't evict
-        if (evict == null) {
-            throw new DbException("NO STEAL");
-        }
-
-        pages.remove(evict);
+        throw  new DbException("No page evicted");
     }
 
 }
