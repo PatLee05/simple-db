@@ -559,8 +559,9 @@ public class LogFile {
                 long checkpointOffset = raf.readLong();
                 long startOffset = (checkpointOffset == NO_CHECKPOINT_ID) ? LONG_SIZE : checkpointOffset;
 
-                // 2. build set of loser transactions and redo committed updates
+                // 2. build sets of loser and committed transactions
                 HashSet<Long> loserTIDs = new HashSet<>();
+                HashSet<Long> committedTIDs = new HashSet<>();
                 raf.seek(startOffset);
                 while (true) {
                     try {
@@ -570,34 +571,64 @@ public class LogFile {
                         if (type == BEGIN_RECORD) {
                             loserTIDs.add(tid);
                             tidToFirstLogRecord.put(tid, raf.readLong());
-                        } else if (type == COMMIT_RECORD || type == ABORT_RECORD) {
+                        } else if (type == COMMIT_RECORD) {
                             loserTIDs.remove(tid);
-                            raf.readLong(); // skip the offset
+                            committedTIDs.add(tid);
+                            raf.readLong();
+                        } else if (type == ABORT_RECORD) {
+                            loserTIDs.remove(tid);
+                            raf.readLong();
                         } else if (type == UPDATE_RECORD) {
-                            Page before = readPageData(raf);
-                            Page after = readPageData(raf);
-                            if (!loserTIDs.contains(tid)) {
-                                // redo the updates for committed transactions
-                                Database.getCatalog().getDatabaseFile(after.getId().getTableId()).writePage(after);
-                                Database.getBufferPool().discardPage(after.getId());
-                            }
-                            raf.readLong(); // skip offset
+                            readPageData(raf); // skip before
+                            readPageData(raf); // skip after
+                            raf.readLong();
                         } else if (type == CHECKPOINT_RECORD) {
                             int num = raf.readInt();
                             for (int i = 0; i < num; i++) {
-                                long id = raf.readLong(); // read tid from checkpoint record
-                                long offset = raf.readLong(); // transaction id in a checkpoint
+                                long id = raf.readLong();
+                                long offset = raf.readLong();
                                 loserTIDs.add(id);
                                 tidToFirstLogRecord.put(id, offset);
                             }
-                            raf.readLong(); // skip offset
+                            raf.readLong();
                         }
                     } catch (EOFException e) {
                         break;
                     }
                 }
 
-                // 3. u ndo updates of loser transactions
+                // 3. redo committed transactions
+                raf.seek(startOffset);
+                while (true) {
+                    try {
+                        int type = raf.readInt();
+                        long tid = raf.readLong();
+                        if (type == UPDATE_RECORD && committedTIDs.contains(tid)) {
+                            Page before = readPageData(raf);
+                            Page after = readPageData(raf);
+                            Database.getCatalog().getDatabaseFile(after.getId().getTableId()).writePage(after);
+                            Database.getBufferPool().discardPage(after.getId());
+                            raf.readLong();
+                        } else if (type == CHECKPOINT_RECORD) {
+                            int num = raf.readInt();
+                            for (int i = 0; i < num; i++) {
+                                raf.readLong();
+                                raf.readLong();
+                            }
+                            raf.readLong();
+                        } else {
+                            if (type == UPDATE_RECORD) {
+                                readPageData(raf);
+                                readPageData(raf);
+                            }
+                            raf.readLong();
+                        }
+                    } catch (EOFException e) {
+                        break;
+                    }
+                }
+
+                // 4. undo loser transactions
                 for (Long tid : loserTIDs) {
                     rollback(new TransactionId() {
                         @Override
