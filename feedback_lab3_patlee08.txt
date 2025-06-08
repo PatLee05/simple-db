@@ -1,0 +1,16 @@
+Feedback for: patlee08
+--------------------------------------------------------------
+Total Score (%): 96.5
+Unit Test Score (out of 15): 15
+System Test Score (out of 6): 5
+Code Score (out of 10): 10
+Writeup Score (out of 10): 9.5
+--------------------------------------------------------------
+Code Feedback (10/10):
+Great job. Thank you for leaving comments!
+
+
+Writeup Feedback (9.5/10):
+(-0.5) You mentioned when pages are flushed to disk, but did not relate that to the FORCE policy
+
+Other than that, great job! You explained the components of the lab very clearly, and included the deisgn decisions you made, and discussed unit tests. Keep up the good work!
