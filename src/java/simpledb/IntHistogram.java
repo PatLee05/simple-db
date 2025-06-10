@@ -4,6 +4,13 @@ package simpledb;
  */
 public class IntHistogram {
 
+    private int[] buckets;
+    private int numBuckets;
+    private int min;
+    private int max;
+    private int numValues;
+    private double width;
+
     /**
      * Create a new IntHistogram.
      * 
@@ -21,7 +28,12 @@ public class IntHistogram {
      * @param max The maximum integer value that will ever be passed to this class for histogramming
      */
     public IntHistogram(int buckets, int min, int max) {
-    	// some code goes here
+    	this.numBuckets = buckets;
+        this.buckets = new int[buckets];
+        this.min = min;
+        this.max = max;
+        this.numValues = 0;
+        this.width = (double) (max - min + 1) / buckets;
     }
 
     /**
@@ -29,7 +41,12 @@ public class IntHistogram {
      * @param v Value to add to the histogram
      */
     public void addValue(int v) {
-    	// some code goes here
+        if (v >= min && v <= max) {
+            int index = (int) ((v - min) / width);
+
+            buckets[index]++;
+            numValues++;
+        }
     }
 
     /**
@@ -43,9 +60,90 @@ public class IntHistogram {
      * @return Predicted selectivity of this particular operator and value
      */
     public double estimateSelectivity(Predicate.Op op, int v) {
+        if (numValues == 0) {
+            return 0.0;
+        }
 
-    	// some code goes here
-        return -1.0;
+        double count = 0.0;
+
+        int index = (int) ((v - min) / width);
+
+        // EQUALS
+        if (op == Predicate.Op.EQUALS) {
+            if (v >= min && v <= max) {
+                double height = buckets[index];
+
+                return ((height / width) / numValues);
+            }
+        }
+
+        // GREATER_THAN
+        else if (op == Predicate.Op.GREATER_THAN) {
+            if (v < min) {
+                return 1.0;
+            } else if (v >= max) {
+                return 0.0;
+            }
+
+            // find out how many values in the bucket is greater than v
+            int startValue = (int) (min + index * width);
+            int endValue = (int) (startValue + width - 1);
+            count = buckets[index] * ((endValue - v) / width);
+
+            // add the rest of the buckets where it is guaranteed that the values are greater than v
+            // which are the buckets to the right
+            for (int i = index + 1; i < numBuckets; i++) {
+                count += buckets[i];
+            }
+
+            return count / numValues;
+        }
+
+        // LESS_THAN
+        else if (op == Predicate.Op.LESS_THAN) {
+            if (v <= min) {
+                return 0.0;
+            } else if (v > max) {
+                return 1.0;
+            }
+
+            // find out how many values in the bucket is less than v
+            int startValue = (int) (min + index * width);
+            count = buckets[index] * (double) ((v - startValue) / width);
+
+            // add the rest of the buckets where it is guaranteed that the values are less than v
+            // which are the buckets to the left
+            for (int i = 0; i < index; i++) {
+                count += buckets[i];
+            }
+
+            return count / numValues;
+        }
+
+        // GREATER_THAN_OR_EQ
+        else if (op == Predicate.Op.GREATER_THAN_OR_EQ) {
+            // >= x is the same as > x - 1
+            return estimateSelectivity(Predicate.Op.GREATER_THAN, v - 1);
+        }
+
+        // LESS_THAN_OR_EQ
+        else if (op == Predicate.Op.LESS_THAN_OR_EQ) {
+            // <= x is the same as < x + 1
+            return estimateSelectivity(Predicate.Op.LESS_THAN, v + 1);
+        }
+
+        // LIKE
+        else if (op == Predicate.Op.LIKE) {
+            throw new IllegalArgumentException("LIKE is not applicable for integers!");
+        }
+
+        // NOT_EQUALS
+        else if (op == Predicate.Op.NOT_EQUALS) {
+            return 1.0 - estimateSelectivity(Predicate.Op.EQUALS, v);
+        }
+
+        // impossible scenario
+        return 0.0;
     }
     
     /**
@@ -58,15 +156,21 @@ public class IntHistogram {
      * */
     public double avgSelectivity()
     {
-        // some code goes here
-        return 1.0;
+       if (numValues == 0) {
+           return 0.0;
+       }
+        return 1.0 / numBuckets;
     }
     
     /**
      * @return A string describing this histogram, for debugging purposes
      */
     public String toString() {
-        // some code goes here
-        return null;
+        return "IntHistogram: " +
+                "Min =" + min +
+                ", Max =" + max +
+                ", Total Number of Values =" + numValues +
+                ", Bucket Width =" + width +
+                ", Buckets =" + buckets;
     }
 }
