@@ -280,38 +280,35 @@ public class BufferPool {
      * Discards a page from the buffer pool.
      * Flushes the page to disk to ensure dirty pages are updated on disk.
      */
-    private synchronized  void evictPage() throws DbException {
+    private synchronized void evictPage() throws DbException {
         if (pages.isEmpty()) {
             throw new DbException("Buffer pool is empty, cannot evict");
         }
 
-        PageId evict = null;
-
-        // iterate through the pages to find a clean page
-        // the clean page will be evicted
-        Set<PageId> keys = pages.keySet();
-        for (PageId pid : keys) {
+        // first pass: try to find a clean page
+        for (PageId pid : pages.keySet()) {
             Page p = pages.get(pid);
-
-            // checks if page is dirty and not null
             if (p != null && p.isDirty() == null) {
-                evict = pid;
-                break;
-            }
-
-            try {
-                if (p.isDirty() != null) {
-                    flushPage(pid);
-                }
-
                 pages.remove(pid);
                 return;
-            } catch (IOException e) {
-                throw new DbException("Error flushing page!");
             }
         }
 
-        throw  new DbException("No page evicted");
+        // second pass: flush and evict a dirty page
+        for (PageId pid : pages.keySet()) {
+            Page p = pages.get(pid);
+            if (p != null && p.isDirty() != null) {
+                try {
+                    flushPage(pid);
+                    pages.remove(pid);
+                    return;
+                } catch (IOException e) {
+                    throw new DbException("Error flushing page: " + e.getMessage());
+                }
+            }
+        }
+
+        throw new DbException("No page evicted");
     }
 
 }

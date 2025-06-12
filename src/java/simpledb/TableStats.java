@@ -7,8 +7,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * TableStats represents statistics (e.g., histograms) about base tables in a
- * query. 
- * 
+ * query.
+ *
  * This class is not needed in implementing lab1 and lab2.
  */
 public class TableStats {
@@ -24,7 +24,7 @@ public class TableStats {
     public static void setTableStats(String tablename, TableStats stats) {
         statsMap.put(tablename, stats);
     }
-    
+
     public static void setStatsMap(HashMap<String,TableStats> s)
     {
         try {
@@ -65,11 +65,21 @@ public class TableStats {
      * histograms.
      */
     static final int NUM_HIST_BINS = 100;
+    private final DbFile file;
+    private final TupleDesc td;
+    private final int tableid;
+    private final int ioCostPerPage;
+    private int numTuples;
+    private int numPages;
+    private HashMap<Integer, IntHistogram> intHistograms;
+    private HashMap<Integer, StringHistogram> stringHistograms;
+    private HashMap<Integer, Integer> minValues;
+    private HashMap<Integer, Integer> maxValues;
 
     /**
      * Create a new TableStats object, that keeps track of statistics on each
      * column of a table
-     * 
+     *
      * @param tableid
      *            The table over which to compute statistics
      * @param ioCostPerPage
@@ -85,29 +95,113 @@ public class TableStats {
         // necessarily have to (for example) do everything
         // in a single scan of the table.
         // some code goes here
+        this.tableid = tableid;
+        this.ioCostPerPage = ioCostPerPage;
+        this.file = Database.getCatalog().getDatabaseFile(tableid);
+        this.td = file.getTupleDesc();
+        this.numTuples = 0;
+        this.intHistograms = new HashMap<>();
+        this.stringHistograms = new HashMap<>();
+        this.minValues = new HashMap<>();
+        this.maxValues = new HashMap<>();
+
+        // single scan to count tuples, find min/max, and populate histograms
+        DbFileIterator it = file.iterator(new TransactionId());
+        try {
+            it.open();
+            while (it.hasNext()) {
+                Tuple tuple = it.next();
+                numTuples++;
+                for (int i = 0; i < td.numFields(); i++) {
+                    Field field = tuple.getField(i);
+                    if (field.getType() == Type.INT_TYPE) {
+                        int value = ((IntField) field).getValue();
+                        // updating min/max
+                        minValues.putIfAbsent(i, value);
+                        maxValues.putIfAbsent(i, value);
+                        minValues.put(i, Math.min(minValues.get(i), value));
+                        maxValues.put(i, Math.max(maxValues.get(i), value));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                it.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // init histograms with correct min/max
+        for (int i = 0; i < td.numFields(); i++) {
+            if (td.getFieldType(i) == Type.INT_TYPE) {
+                int min = minValues.getOrDefault(i, 0);
+                int max = maxValues.getOrDefault(i, 0);
+                intHistograms.put(i, new IntHistogram(NUM_HIST_BINS, min, max));
+            } else {
+                stringHistograms.put(i, new StringHistogram(NUM_HIST_BINS));
+            }
+        }
+
+        // second scan to populate histograms
+        it = file.iterator(new TransactionId());
+        try {
+            it.open();
+            while (it.hasNext()) {
+                Tuple tuple = it.next();
+                for (int i = 0; i < td.numFields(); i++) {
+                    Field field = tuple.getField(i);
+                    if (field.getType() == Type.INT_TYPE) {
+                        int value = ((IntField) field).getValue();
+                        intHistograms.get(i).addValue(value);
+                    } else {
+                        String value = ((StringField) field).getValue();
+                        stringHistograms.get(i).addValue(value);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                it.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        // Estimate pages
+        if (file instanceof HeapFile) {
+            this.numPages = ((HeapFile) file).numPages();
+        } else {
+            int tuplesPerPage = 100; // rough estimate
+            this.numPages = Math.max(1, (int) Math.ceil((double) numTuples / tuplesPerPage));
+        }
     }
 
     /**
      * Estimates the cost of sequentially scanning the file, given that the cost
      * to read a page is costPerPageIO. You can assume that there are no seeks
      * and that no pages are in the buffer pool.
-     * 
+     *
      * Also, assume that your hard drive can only read entire pages at once, so
      * if the last page of the table only has one tuple on it, it's just as
      * expensive to read as a full page. (Most real hard drives can't
      * efficiently address regions smaller than a page at a time.)
-     * 
+     *
      * @return The estimated cost of scanning the table.
      */
     public double estimateScanCost() {
         // some code goes here
-        return 0;
+        return numPages * ioCostPerPage;
     }
 
     /**
      * This method returns the number of tuples in the relation, given that a
      * predicate with selectivity selectivityFactor is applied.
-     * 
+     *
      * @param selectivityFactor
      *            The selectivity of any predicates over the table
      * @return The estimated cardinality of the scan with the specified
@@ -115,7 +209,7 @@ public class TableStats {
      */
     public int estimateTableCardinality(double selectivityFactor) {
         // some code goes here
-        return 0;
+        return (int) (numTuples * selectivityFactor);
     }
 
     /**
@@ -130,13 +224,13 @@ public class TableStats {
      * */
     public double avgSelectivity(int field, Predicate.Op op) {
         // some code goes here
-        return 1.0;
+        return 0.5;
     }
 
     /**
      * Estimate the selectivity of predicate <tt>field op constant</tt> on the
      * table.
-     * 
+     *
      * @param field
      *            The field over which the predicate ranges
      * @param op
@@ -148,7 +242,13 @@ public class TableStats {
      */
     public double estimateSelectivity(int field, Predicate.Op op, Field constant) {
         // some code goes here
-        return 1.0;
+        if (td.getFieldType(field) == Type.INT_TYPE) {
+            int value = ((IntField) constant).getValue();
+            return intHistograms.get(field).estimateSelectivity(op, value);
+        } else {
+            String value = ((StringField) constant).getValue();
+            return stringHistograms.get(field).estimateSelectivity(op, value);
+        }
     }
 
     /**
@@ -156,7 +256,7 @@ public class TableStats {
      * */
     public int totalTuples() {
         // some code goes here
-        return 0;
+        return numTuples;
     }
 
 }
