@@ -111,7 +111,9 @@ public class JoinOptimizer {
             // HINT: You may need to use the variable "j" if you implemented
             // a join algorithm that's more complicated than a basic
             // nested-loops join.
-            return -1.0;
+            double ioCost = cost1 + (card1 * cost2); // scancost(t1) + ntups(t1) * scancost(t2)
+            double cpuCost = card1 * card2; // ntups(t1) * ntups(t2)
+            return ioCost + cpuCost;
         }
     }
 
@@ -157,7 +159,28 @@ public class JoinOptimizer {
             Map<String, Integer> tableAliasToId) {
         int card = 1;
         // some code goes here
-        return card <= 0 ? 1 : card;
+        // equality joins
+        if (joinOp == Predicate.Op.EQUALS) {
+            // left table's join field is a primary key
+            if (t1pkey) {
+                return Math.min(card1, card2);
+            }
+            // right table's join field is a primary key
+            else if (t2pkey) {
+                return Math.min(card1, card2);
+            }
+            // neither field is a primary key, use max of the two cardinalities
+            else {
+                return Math.max(card1, card2);
+            }
+        }
+        // range joins (>, >=, <, <=) --> assume 30% of the cross-product
+        else {
+            double selectivity = 0.3;
+            int crossProduct = card1 * card2;
+            int estimatedCard = (int) (crossProduct * selectivity);
+            return estimatedCard <= 0 ? 1 : estimatedCard;
+        }
     }
 
     /**
