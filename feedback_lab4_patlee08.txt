@@ -1,0 +1,13 @@
+Feedback for: patlee08
+--------------------------------------------------------------
+Total Score (%): 100
+Unit Test Score (out of 0): 0
+System Test Score (out of 10): 10
+Code Score (out of 10): 10
+Writeup Score (out of 10): 10
+--------------------------------------------------------------
+Code Feedback (10/10):
+Great job. Thank you for leaving comments!
+
+Writeup Feedback (10/10):
+You did a fantastic job describing the rollback code, recovery code, the STEAL/NO FORCE policy and the relevant changes, your design decsions, and a potential unit test. Keep up the great work!
